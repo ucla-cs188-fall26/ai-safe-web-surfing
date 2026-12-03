@@ -224,3 +224,43 @@ ShieldBlock is engineered with a strict privacy-first architecture:
 * **No External Data Collection:** Zero browsing data, URLs, or personal information are sent to external servers or remote endpoints.
 * **Local Processing:** Safety scores, cosmetic filtering, cookie dismissal, and scrolling timers run entirely within your local browser context.
 * **Declarative Performance:** Network filtering is executed by the Chromium browser engine itself via `declarativeNetRequest`, guaranteeing near-zero CPU and memory overhead.
+
+
+## Local language pattern detection
+
+Enabled by default; toggle **Language Pattern Detection** under **Protection Engines** in settings. Reload the extension and open or refresh a page. A collapsed, dismissible panel lists up to five suspicious headlines or article/main links with explanations. It respects the master switch and site allowlist, and updates as page text changes.
+
+The bundled English classifier (`dark-pattern-model.js`) is a hand-weighted rules baseline, not a trained ML model. It detects clickbait phrases, combinations of sensational wording and emphasis, extraordinary promises, and urgency pressure. Scores are internal rule weights, not calibrated confidence or truth judgments. It cannot verify claims, infer intent, or reliably understand satire, quotation, or context; false positives and missed patterns are expected. No page text is stored or transmitted. It scans at most 400 candidate elements per debounced update and does not read form fields or editable areas.
+
+Try a headline such as “You won't believe what happens next”, “SHOCKING NEWS: Terrifying discovery!!”, or “Guaranteed profits — act now”. Neutral headlines should not trigger a panel. The classification function is separate from the DOM integration so a trained local classifier can replace this baseline later.
+
+
+### Automatic local AI labels
+
+Reload the unpacked extension at `chrome://extensions`, then refresh a normal HTTP(S) page. Local AI analysis starts after page content appears and checks nearby visible content as you scroll (30 automatic batches, extendable from the page panel). **Show AI Labels** in the popup or Protection Engines settings only controls visibility; hiding and showing labels reuses the page's cached results. **Automatic Local AI Analysis** in settings controls background inference. Paused protection and allowlisted sites are excluded. Findings are suggestions, not verified deception.
+
+Install/pull `gemma3:4b` with Ollama and keep Ollama running. Browser extensions must be allowed by Ollama. Copy this extension's ID from `chrome://extensions`; on macOS, run `launchctl setenv OLLAMA_ORIGINS "chrome-extension://YOUR_EXTENSION_ID"`, then fully quit and restart the Ollama app. This allows only your extension's origin. See https://docs.ollama.com/faq for other platforms. No cloud model or API key is used.
+
+Automatic analysis sends bounded visible text, checkbox state, and computed styles to `http://127.0.0.1:11434` from its service worker. It excludes input values and editable fields, uses no screenshots, checks quoted evidence against the captured elements, and keeps results in page memory. Navigation resets results; text/checkbox changes invalidate stale labels. AI findings appear progressively, not instantaneously. If a cold model or busy server times out, use **Retry analysis** in the page panel. Only top-level HTTP(S) pages are supported; browser internal pages, PDFs, and iframe contents are excluded. Visual patterns rely on captured styles rather than image analysis in automatic scanning; the separate capture/report scripts still support screenshots.
+
+
+The live page panel now shows checked versus eligible loaded passages. Long text is split into overlapping passages of at most 500 characters; later DOM elements are no longer excluded by an initial 1,500-element cutoff. Unchanged passages are cached individually across scrolling and rebatching. **Analyze more of this page** adds 30 requests and includes offscreen content already loaded in the DOM; it does not scroll the page or force lazy-loaded content to appear. **Broader review** reruns analysis for more subtle evidence-backed cues and labels its suggestions as possible cues. Exact quotes and element validation still apply. Broader review can produce more false positives and requires human review; it does not guarantee more findings.
+
+
+The AI panel now reports checked versus unchecked loaded passages. **Analyze more of this page** extends the batch allowance and scans offscreen content already present in the DOM; it does not navigate or fetch additional pages. **Broader review** requests subtler evidence-backed cues and marks its findings uncertain. Changing review mode starts a fresh analysis. Long text is split into overlapping passages, and unchanged passages are cached independently of scrolling and batch membership. There is no first-1,500-element cutoff. More coverage does not guarantee additional valid findings.
+
+
+Live inference uses streaming Ollama responses and smaller batches. A 25-second response-start limit protects the Chrome service worker, a 45-second inactivity limit detects stalled streams, and a three-minute limit bounds each batch. The worker stays active only during inference. Timeout messages distinguish startup delays, stalled generation, total runtime, and intentional cancellation. Reload the extension and refresh the webpage after updating this code.
+
+
+### AI detection categories
+
+The local AI reviews privacy manipulation (including checked optional consent), subscription traps (including obscured recurring terms), preselected paid extras, visual interference between choices, urgency/scarcity pressure, and potential misinformation. Existing language and design categories remain available. Every finding must quote captured elements; interface comparisons stay within the same captured section.
+
+Potential misinformation appears as **Claim needs verification**. It identifies specific factual assertions that warrant review, not established falsehoods. The local model has no external fact-checking or source retrieval: explanations explicitly disclose that claims are unverified. Ordinary reporting, opinions, satire, and disagreement alone should not trigger this category. Detection is model-based and may miss claims or produce false positives. A page snapshot also cannot establish whether a checked box was selected by the user or whether cancellation is difficult across multiple steps.
+
+### Manual selection analysis
+
+Click **Select for AI analysis** at the lower left of a normal HTTP(S) page, then click a text element, image, card, or control. The click selects the element rather than activating it. A nearby bubble shows the selected excerpt and a detailed local analysis covering concerns, context, uncertainties, and practical checks. Press Escape to cancel selection or dismiss the bubble. Manual reviews take priority over automatic scans; simultaneous manual requests run in order. Automatic scans resume afterward. Retry is available if Ollama is unavailable or a request times out.
+
+Manual review uses the same local `gemma3:4b` model and works with automatic analysis disabled. Paused protection and allowlisted sites still exclude review. Manual reviews include a cropped image of the visible selected area by default, alongside bounded text, checkbox state, and computed styles. Disable **Include selected area image** in the bubble for text-only review. Form controls, editable areas, embedded frames, and detectable shadow/custom components are masked before the crop is sent to local Ollama. The bubble previews the captured image. Screenshots are cropped and redacted in the extension worker, resized to a maximum side of 1,280 pixels, and kept in page memory. Automatic scanning remains text-and-style only. Nearby text provides limited context. The selected text excerpt is limited to 500 characters. Image capture covers only the visible portion of the element; offscreen content requires scrolling and selecting again. The model can review imagery, text within images, and visual layout, but cannot verify image authenticity, facts, or interaction history.

@@ -3,7 +3,7 @@
  * Manages declarative net request rules, site allowlists, block statistics, and badge updates.
  */
 
-importScripts('website-score.js');
+importScripts('ai-selection-capture.js', 'website-score.js', 'dark-pattern-model.js', 'scripts/dark-pattern-evidence.js', 'ai-dark-pattern-worker.js');
 
 const DEFAULT_SETTINGS = {
   isEnabled: true,
@@ -13,6 +13,8 @@ const DEFAULT_SETTINGS = {
   doomscrollingThresholdMinutes: 20,
   doomscrollingCooldownMinutes: 60,
   autoDismissCookies: true,
+  darkPatternDetection: true,
+  automaticAIAnalysis: true,
   whitelistedDomains: [],
   customRules: [],
   stats: {
@@ -154,6 +156,15 @@ function getHostname(url) {
 // Handle messages from content scripts and popup UI
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const { action, payload } = message;
+  if (action === 'ANALYZE_AI_PATTERNS' || action === 'ANALYZE_AI_SELECTION' || action === 'CAPTURE_AI_SELECTION' || action === 'CANCEL_AI_PATTERNS') {
+    if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0 || !/^https?:/.test(sender.url || '')) {
+      sendResponse({error:'Unsupported analysis sender.'}); return false;
+    }
+    if (action === 'CAPTURE_AI_SELECTION') { ShieldSelectionCapture.captureSelection(payload,sender).then(sendResponse).catch(error=>sendResponse({error:error.message})); return true; }
+    if (action === 'CANCEL_AI_PATTERNS') { ShieldAI.cancel(sender.tab.id); sendResponse({success:true}); return false; }
+    ShieldAI.analyze(payload, sender, action === 'ANALYZE_AI_SELECTION').then(sendResponse).catch(error=>sendResponse({error:error.message}));
+    return true;
+  }
 
   (async () => {
     switch (action) {

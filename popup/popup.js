@@ -4,6 +4,9 @@
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
+  const aiLabelsToggle = document.getElementById('aiLabelsToggle');
+  aiLabelsToggle.checked = (await chrome.storage.local.get('darkPatternDetection')).darkPatternDetection !== false;
+  aiLabelsToggle.addEventListener('change', () => chrome.storage.local.set({darkPatternDetection: aiLabelsToggle.checked}));
   const masterHero = document.querySelector('.master-hero');
   const masterToggle = document.getElementById('masterToggle');
   const statusText = document.getElementById('statusText');

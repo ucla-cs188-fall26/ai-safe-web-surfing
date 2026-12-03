@@ -34,6 +34,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const doomscrollingThreshold = document.getElementById('doomscrollingThreshold');
   const settingCookieEngine = document.getElementById('settingCookieEngine');
 
+  const settingAutomaticAI = document.getElementById('settingAutomaticAI');
+  const settingDarkPatterns = document.getElementById('settingDarkPatterns');
+
   // Whitelist Elements
   const whitelistInput = document.getElementById('whitelistInput');
   const addWhitelistBtn = document.getElementById('addWhitelistBtn');
@@ -58,6 +61,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     doomscrollingThresholdMinutes: 20,
     doomscrollingCooldownMinutes: 60,
     autoDismissCookies: true,
+    darkPatternDetection: true,
+    automaticAIAnalysis: true,
     whitelistedDomains: [],
     customRules: [],
     stats: { totalBlocked: 0, networkBlocked: 0, cosmeticBlocked: 0, cookiesDismissed: 0 }
@@ -79,6 +84,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     settingVideoEngine.checked = state.videoSkipper !== false;
     settingDoomscrolling.checked = state.doomscrollingReminders !== false;
     doomscrollingThreshold.value = state.doomscrollingThresholdMinutes || 20;
+    settingAutomaticAI.checked = state.automaticAIAnalysis !== false;
+    settingDarkPatterns.checked = state.darkPatternDetection !== false;
     settingCookieEngine.checked = state.autoDismissCookies !== false;
 
     renderWhitelist();
@@ -165,6 +172,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             doomscrollingThresholdMinutes: Number(state.doomscrollingThresholdMinutes),
             doomscrollingCooldownMinutes: Number(state.doomscrollingCooldownMinutes),
             autoDismissCookies: state.autoDismissCookies,
+            darkPatternDetection: state.darkPatternDetection,
             whitelistedDomains: state.whitelistedDomains,
             customRules: state.customRules
           }
@@ -252,6 +260,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     await saveSettings();
   });
 
+  settingAutomaticAI.addEventListener('change', async () => {
+    state.automaticAIAnalysis = settingAutomaticAI.checked;
+    await saveSettings();
+  });
+
+  settingDarkPatterns.addEventListener('change', async () => {
+    state.darkPatternDetection = settingDarkPatterns.checked;
+    await saveSettings();
+  });
+
   // Reset Stats
   resetStatsBtn.addEventListener('click', () => {
     if (confirm('Are you sure you want to reset all blocked ad statistics?')) {
@@ -295,6 +313,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           state.doomscrollingThresholdMinutes = imported.doomscrollingThresholdMinutes || 20;
           state.doomscrollingCooldownMinutes = imported.doomscrollingCooldownMinutes || 60;
           state.autoDismissCookies = imported.autoDismissCookies !== false;
+          state.automaticAIAnalysis = imported.automaticAIAnalysis !== false;
+          state.darkPatternDetection = imported.darkPatternDetection !== false;
           await saveSettings();
           await loadState();
           alert('Settings successfully imported!');

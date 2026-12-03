@@ -11,6 +11,13 @@ const JS_FILES = [
   'website-score.js',
   'safety-warning.js',
   'content.js',
+    'dark-pattern-model.js',
+    'dark-patterns.js',
+    'ai-selection.js',
+    'ai-selection-capture.js',
+    'ai-page-coverage.js',
+    'ai-dark-pattern-worker.js',
+    'scripts/dark-pattern-evidence.js',
   'popup/popup.js',
   'options/options.js'
 ];

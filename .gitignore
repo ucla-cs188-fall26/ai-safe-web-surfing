@@ -17,3 +17,5 @@ delayed_push.log
 Thumbs.db
 *.swp
 *.tmp
+
+output/dark-pattern-capture/

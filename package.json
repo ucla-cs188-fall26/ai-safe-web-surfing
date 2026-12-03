@@ -10,7 +10,11 @@
     "test:cosmetic": "node --test tests/cosmetic.test.js",
     "test:contracts": "node --test tests/message-contract.test.js",
     "lint": "node scripts/lint.js",
-    "package": "python3 scripts/package-extension.py"
+    "package": "python3 scripts/package-extension.py",
+    "capture": "node scripts/capture-dark-patterns.js",
+    "analyze": "node scripts/analyze-dark-patterns.js",
+    "report": "node scripts/report-dark-patterns.js",
+    "test:ai-browser": "node scripts/check-ai-labels.js"
   },
   "repository": {
     "type": "git",
@@ -25,5 +29,8 @@
     "privacy"
   ],
   "author": "UCLA CS188",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "playwright": "^1.58.0"
+  }
 }

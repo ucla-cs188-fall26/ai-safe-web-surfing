@@ -37,7 +37,12 @@
       "js": [
         "website-score.js",
         "safety-warning.js",
-        "content.js"
+        "content.js",
+        "dark-pattern-model.js",
+        "scripts/dark-pattern-evidence.js",
+        "ai-page-coverage.js",
+        "dark-patterns.js",
+        "ai-selection.js"
       ],
       "run_at": "document_start"
     }

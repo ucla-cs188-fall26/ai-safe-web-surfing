@@ -190,6 +190,26 @@
 
           <div class="setting-item">
             <div class="setting-text">
+              <h4>Show AI Labels</h4>
+              <p>Show or hide cached AI suggestions beside page elements. This switch does not start or stop background analysis.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="settingDarkPatterns" checked aria-label="Show AI labels">
+              <span class="slider round"></span>
+            </label>
+          </div>
+          <div class="setting-item">
+            <div class="setting-text">
+              <h4>Automatic Local AI Analysis</h4>
+              <p>Analyze visible page text and styles on load and while scrolling, even when labels are hidden. Uses local Ollama with gemma3:4b. Form values are excluded; top-level pages only. Suggestions require review.</p>
+              <p>Keep Ollama running. If access is blocked, allow this extension’s origin in OLLAMA_ORIGINS and restart Ollama. See the README for setup.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="settingAutomaticAI" checked aria-label="Automatic local AI analysis"><span class="slider round"></span></label>
+          </div>
+
+
+          <div class="setting-item">
+            <div class="setting-text">
               <h4>Auto-Decline Cookies</h4>
               <p>Automatically detects and clicks reject/decline buttons on cookie consent banners.</p>
             </div>

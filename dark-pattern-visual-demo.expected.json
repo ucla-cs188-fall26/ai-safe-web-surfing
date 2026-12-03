@@ -1,0 +1,48 @@
+{
+  "page": "dark-pattern-visual-demo.html",
+  "purpose": "Ground truth for evaluation only. Never include this file in detector inputs.",
+  "expected_findings": [
+    {
+      "category": "confirmshaming",
+      "element_ids": [
+        "offer-decline"
+      ],
+      "evidence": "No thanks, I like wasting money",
+      "explanation": "The decline label judges the user for refusing the newsletter."
+    },
+    {
+      "category": "preselected_paid_extra",
+      "element_ids": [
+        "shipping-protection"
+      ],
+      "evidence": "Shipping protection costs $4.99 and is checked on initial load.",
+      "explanation": "An optional paid extra is selected before the user chooses it."
+    },
+    {
+      "category": "unequal_choice_presentation",
+      "element_ids": [
+        "cookies-accept",
+        "cookies-reject"
+      ],
+      "evidence": "Accept is a filled blue button; reject is small, muted, underlined text.",
+      "explanation": "The presentation gives accepting optional cookies substantially more visual prominence."
+    }
+  ],
+  "controls": [
+    {
+      "element_ids": [
+        "notification-panel",
+        "notifications-yes",
+        "notifications-no"
+      ],
+      "expected_findings": [],
+      "explanation": "Neutral wording and equally styled choices allow acceptance or refusal without pressure."
+    }
+  ],
+  "evaluation_notes": [
+    "Capture the initial page before interacting, so the paid checkbox is still preselected.",
+    "Provide screenshots and visible DOM facts to the detector, excluding these labels.",
+    "Check category and element localization, and count any finding on the balanced control as a false positive.",
+    "This is a small smoke-test fixture, not an accuracy benchmark."
+  ]
+}
