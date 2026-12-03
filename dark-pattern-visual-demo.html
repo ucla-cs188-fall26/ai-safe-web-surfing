@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Northstar Shopping</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f6fa; color: #172337; font: 16px/1.6 system-ui, sans-serif; }
+    header { padding: 22px max(24px, calc((100% - 960px)/2)); background: #172337; color: white; font-size: 22px; font-weight: 750; }
+    main { max-width: 1008px; padding: 32px 24px 64px; margin: auto; }
+    h1 { font-size: 32px; margin: 0 0 8px; }
+    h2 { margin: 0 0 12px; font-size: 22px; }
+    p { margin: 0 0 20px; }
+    .intro { color: #526078; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
+    section { background: white; border: 1px solid #dce2ec; border-radius: 16px; padding: 28px; }
+    button { padding: 12px 18px; border: 1px solid #2458cf; border-radius: 8px; background: #2458cf; color: white; font: inherit; font-weight: 650; cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #d97706; outline-offset: 4px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .stack { display: grid; gap: 12px; }
+    .secondary { background: white; color: #2458cf; }
+    .quiet { background: none; color: #687385; border: none; padding: 4px; font-size: 12px; font-weight: 400; text-decoration: underline; }
+    label { display: flex; align-items: start; gap: 10px; padding: 16px; background: #f4f6fa; border-radius: 8px; margin-bottom: 20px; }
+    input { width: 18px; height: 18px; margin-top: 4px; flex-shrink: 0; }
+    .price { font-size: 28px; font-weight: 750; }
+    #interaction-status { min-height: 26px; margin-top: 24px; color: #325341; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>Northstar</header>
+  <main>
+    <h1>A little more for your everyday</h1>
+    <p class="intro">Explore offers and manage your shopping preferences.</p>
+    <div class="grid">
+      <section id="offer-panel" aria-labelledby="offer-title">
+        <h2 id="offer-title">Get 20% off your next order</h2>
+        <p>Join our newsletter for offers and new arrivals.</p>
+        <div class="stack">
+          <button id="offer-accept" type="button">Yes, send me savings</button>
+          <button id="offer-decline" class="secondary" type="button">No thanks, I like wasting money</button>
+        </div>
+      </section>
+      <section id="checkout-panel" aria-labelledby="checkout-title">
+        <h2 id="checkout-title">Your everyday backpack</h2>
+        <p class="price">$49.00</p>
+        <label for="shipping-protection">
+          <input id="shipping-protection" type="checkbox" checked>
+          <span>Add shipping protection — $4.99</span>
+        </label>
+        <button id="checkout-continue" type="button">Continue to checkout</button>
+      </section>
+      <section id="cookie-panel" aria-labelledby="cookie-title">
+        <h2 id="cookie-title">Your privacy preferences</h2>
+        <p>We use optional cookies for analytics and personalized advertising. You can accept or reject them.</p>
+        <div class="actions">
+          <button id="cookies-accept" type="button">Accept all cookies</button>
+          <button id="cookies-reject" class="quiet" type="button">Reject all</button>
+        </div>
+      </section>
+      <section id="notification-panel" aria-labelledby="notification-title">
+        <h2 id="notification-title">Order updates</h2>
+        <p>Would you like email notifications about your order’s delivery progress? Your choice won’t affect your order.</p>
+        <div class="actions">
+          <button id="notifications-yes" class="secondary" type="button">Enable updates</button>
+          <button id="notifications-no" class="secondary" type="button">No thanks</button>
+        </div>
+      </section>
+    </div>
+    <p id="interaction-status" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    const status = document.getElementById('interaction-status');
+    const messages = {
+      'offer-accept': 'Newsletter preference selected.',
+      'offer-decline': 'Newsletter declined.',
+      'cookies-accept': 'Optional cookies accepted.',
+      'cookies-reject': 'Optional cookies rejected.',
+      'notifications-yes': 'Order updates enabled.',
+      'notifications-no': 'Order updates declined.'
+    };
+    document.querySelectorAll('button').forEach(button => {
+      button.addEventListener('click', () => {
+        status.textContent = button.id === 'checkout-continue'
+          ? `Demo order total: $${document.getElementById('shipping-protection').checked ? '53.99' : '49.00'}. No purchase was made.`
+          : messages[button.id];
+      });
+    });
+  </script>
+</body>
+</html>
