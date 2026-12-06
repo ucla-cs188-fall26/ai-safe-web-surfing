@@ -2,6 +2,12 @@
 
 ShieldBlock is a high-performance, lightweight, and privacy-first browser extension engineered for **Chromium Manifest V3 (MV3)**. It combines Chromium's native `declarativeNetRequest` engine with real-time cosmetic DOM filtering, automated cookie consent rejection, client-side security assessment, mindful browsing (anti-doomscrolling) reminders, and video ad acceleration.
 
+Name: ShieldBlock
+
+Logo:
+
+![ShieldBlock Logo](icons/logo.svg)
+
 ---
 
 ## 🎯 What This Extension Is Made To Do (The Scenarios)
