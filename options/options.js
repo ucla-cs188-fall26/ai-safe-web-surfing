@@ -1,6 +1,6 @@
 /**
  * ShieldBlock - Options & Settings Controller
- * Handles tabs, whitelist management, custom filters, telemetry reset, and backup/import.
+ * Handles tabs, custom filters, statistics reset, and backup/import.
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -28,7 +28,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Engine toggles
   const settingNetworkEngine = document.getElementById('settingNetworkEngine');
-  const settingCosmeticEngine = document.getElementById('settingCosmeticEngine');
   const settingVideoEngine = document.getElementById('settingVideoEngine');
   const settingDoomscrolling = document.getElementById('settingDoomscrolling');
   const doomscrollingThreshold = document.getElementById('doomscrollingThreshold');
@@ -36,12 +35,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const settingAutomaticAI = document.getElementById('settingAutomaticAI');
   const settingDarkPatterns = document.getElementById('settingDarkPatterns');
-
-  // Whitelist Elements
-  const whitelistInput = document.getElementById('whitelistInput');
-  const addWhitelistBtn = document.getElementById('addWhitelistBtn');
-  const whitelistUl = document.getElementById('whitelistUl');
-  const whitelistCount = document.getElementById('whitelistCount');
 
   // Custom Filters Elements
   const customRuleInput = document.getElementById('customRuleInput');
@@ -55,7 +48,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let state = {
     isEnabled: true,
-    cosmeticFiltering: true,
     videoSkipper: true,
     doomscrollingReminders: true,
     doomscrollingThresholdMinutes: 20,
@@ -63,7 +55,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     autoDismissCookies: true,
     darkPatternDetection: true,
     automaticAIAnalysis: true,
-    whitelistedDomains: [],
     customRules: [],
     stats: { totalBlocked: 0, networkBlocked: 0, cosmeticBlocked: 0, cookiesDismissed: 0 }
   };
@@ -80,7 +71,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     dashCookiesDismissed.textContent = (state.stats?.cookiesDismissed || 0).toLocaleString();
 
     settingNetworkEngine.checked = state.isEnabled !== false;
-    settingCosmeticEngine.checked = state.cosmeticFiltering !== false;
     settingVideoEngine.checked = state.videoSkipper !== false;
     settingDoomscrolling.checked = state.doomscrollingReminders !== false;
     doomscrollingThreshold.value = state.doomscrollingThresholdMinutes || 20;
@@ -88,41 +78,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     settingDarkPatterns.checked = state.darkPatternDetection !== false;
     settingCookieEngine.checked = state.autoDismissCookies !== false;
 
-    renderWhitelist();
     renderCustomRules();
-  }
-
-  // Render Whitelist
-  function renderWhitelist() {
-    whitelistUl.innerHTML = '';
-    const list = state.whitelistedDomains || [];
-    whitelistCount.textContent = list.length;
-
-    if (list.length === 0) {
-      whitelistUl.innerHTML = '<li style="color: var(--text-dim); justify-content: center;">No allowlisted domains added yet.</li>';
-      return;
-    }
-
-    list.forEach((domain) => {
-      const li = document.createElement('li');
-      li.innerHTML = `
-        <span>${escapeHtml(domain)}</span>
-        <button class="delete-btn" title="Remove Domain">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-          </svg>
-        </button>
-      `;
-
-      li.querySelector('.delete-btn').addEventListener('click', async () => {
-        state.whitelistedDomains = state.whitelistedDomains.filter((d) => d !== domain);
-        await saveSettings();
-        renderWhitelist();
-      });
-
-      whitelistUl.appendChild(li);
-    });
   }
 
   // Render Custom Rules
@@ -166,14 +122,12 @@ document.addEventListener('DOMContentLoaded', async () => {
           action: 'UPDATE_SETTINGS',
           payload: {
             isEnabled: state.isEnabled,
-            cosmeticFiltering: state.cosmeticFiltering,
             videoSkipper: state.videoSkipper,
             doomscrollingReminders: state.doomscrollingReminders,
             doomscrollingThresholdMinutes: Number(state.doomscrollingThresholdMinutes),
             doomscrollingCooldownMinutes: Number(state.doomscrollingCooldownMinutes),
             autoDismissCookies: state.autoDismissCookies,
             darkPatternDetection: state.darkPatternDetection,
-            whitelistedDomains: state.whitelistedDomains,
             customRules: state.customRules
           }
         },
@@ -182,35 +136,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Clean domain input
-  function cleanDomain(input) {
-    let domain = input.trim().toLowerCase();
-    domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-    return domain;
-  }
-
   function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str;
     return div.innerHTML;
   }
-
-  // Add Whitelist domain
-  addWhitelistBtn.addEventListener('click', async () => {
-    const domain = cleanDomain(whitelistInput.value);
-    if (!domain) return;
-
-    if (!state.whitelistedDomains.includes(domain)) {
-      state.whitelistedDomains.push(domain);
-      await saveSettings();
-      renderWhitelist();
-    }
-    whitelistInput.value = '';
-  });
-
-  whitelistInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') addWhitelistBtn.click();
-  });
 
   // Add Custom Rule
   addCustomRuleBtn.addEventListener('click', async () => {
@@ -232,11 +162,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Protection Toggles
   settingNetworkEngine.addEventListener('change', async () => {
     state.isEnabled = settingNetworkEngine.checked;
-    await saveSettings();
-  });
-
-  settingCosmeticEngine.addEventListener('change', async () => {
-    state.cosmeticFiltering = settingCosmeticEngine.checked;
     await saveSettings();
   });
 
@@ -305,10 +230,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       try {
         const imported = JSON.parse(event.target.result);
         if (imported && typeof imported === 'object') {
-          state.whitelistedDomains = imported.whitelistedDomains || [];
           state.customRules = imported.customRules || [];
           state.isEnabled = imported.isEnabled !== false;
-          state.cosmeticFiltering = imported.cosmeticFiltering !== false;
           state.doomscrollingReminders = imported.doomscrollingReminders !== false;
           state.doomscrollingThresholdMinutes = imported.doomscrollingThresholdMinutes || 20;
           state.doomscrollingCooldownMinutes = imported.doomscrollingCooldownMinutes || 60;

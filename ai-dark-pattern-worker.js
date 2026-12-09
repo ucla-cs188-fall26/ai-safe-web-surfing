@@ -59,8 +59,8 @@
     }}}};
     async function analyzeNow(payload, sender, manual = false) {
       if (!Number.isInteger(sender.tab?.id) || sender.frameId !== 0 || !/^https?:/.test(sender.url || '')) return {error:'Analysis is available on ordinary web pages only.'};
-      const settings = await storage.get(['isEnabled','automaticAIAnalysis','aiBroadReview','whitelistedDomains']);
-      if (settings.isEnabled === false || (!manual && settings.automaticAIAnalysis === false) || (settings.whitelistedDomains || []).includes(new URL(sender.url).hostname)) return {error:'Automatic AI analysis is paused.'};
+      const settings = await storage.get(['isEnabled','automaticAIAnalysis','aiBroadReview']);
+      if (settings.isEnabled === false || (!manual && settings.automaticAIAnalysis === false)) return {error:'Automatic AI analysis is paused.'};
       const tab = await getTab(sender.tab.id);
       if (tab.url !== sender.url) return {error:'Page changed before analysis started.'};
       if ((!manual && pendingManual > 0) || running.has(sender.tab.id) || running.size >= 2) return {error:'Local AI is busy. Retrying shortly.',retryable:true};

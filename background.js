@@ -1,21 +1,18 @@
 /**
  * ShieldBlock - Background Service Worker (Manifest V3)
- * Manages declarative net request rules, site allowlists, block statistics, and badge updates.
+ * Manages declarative net request rules, block statistics, and badge updates.
  */
 
 importScripts('ai-selection-capture.js', 'website-score.js', 'dark-pattern-model.js', 'scripts/dark-pattern-evidence.js', 'ai-dark-pattern-worker.js');
 
 const DEFAULT_SETTINGS = {
   isEnabled: true,
-  cosmeticFiltering: true,
-  trackerBlocking: true,
   doomscrollingReminders: true,
   doomscrollingThresholdMinutes: 20,
   doomscrollingCooldownMinutes: 60,
   autoDismissCookies: true,
   darkPatternDetection: true,
   automaticAIAnalysis: true,
-  whitelistedDomains: [],
   customRules: [],
   stats: {
     totalBlocked: 0,
@@ -25,11 +22,47 @@ const DEFAULT_SETTINGS = {
   }
 };
 
-// In-memory tab statistics: { [tabId]: { network: 0, cosmetic: 0, total: 0 } }
+// In-memory tab statistics for the page currently loaded in each tab:
+// { [tabId]: { network, cosmetic, total, pageStart, matchTimes } }
 const tabStats = new Map();
+
+// Blocked-request times kept per tab, so that the page's exact start time (sent by the content
+// script) can recover requests blocked before Chrome reported that the page started loading.
+const MATCH_LOG_LIMIT = 2000;
+// A page start reported this recently belongs to the navigation that tabs.onUpdated reports.
+const PAGE_START_GRACE_MS = 3000;
+
+function getTabStats(tabId) {
+  let current = tabStats.get(tabId);
+  if (!current) {
+    current = { network: 0, cosmetic: 0, total: 0, pageStart: 0, matchTimes: [] };
+    tabStats.set(tabId, current);
+  }
+  return current;
+}
+
+// Start a new page's count: requests blocked from `pageStart` onwards belong to the new page.
+function startPageStats(tabId, pageStart) {
+  const current = getTabStats(tabId);
+  current.pageStart = pageStart;
+  current.matchTimes = current.matchTimes.filter((time) => time >= pageStart);
+  current.network = current.matchTimes.length;
+  current.cosmetic = 0;
+  current.total = current.network;
+  updateTabBadge(tabId, current.total);
+}
+
+function publicTabStats(current) {
+  return { network: current?.network || 0, cosmetic: current?.cosmetic || 0, total: current?.total || 0 };
+}
+
+// Settings of removed features (site allowlist, cosmetic and tracker toggles). Stored values from
+// earlier versions are deleted so they cannot keep a site or a feature switched off invisibly.
+const REMOVED_SETTINGS = ['whitelistedDomains', 'cosmeticFiltering', 'trackerBlocking'];
 
 // Initialize extension state on install or update
 chrome.runtime.onInstalled.addListener(async () => {
+  await chrome.storage.local.remove(REMOVED_SETTINGS);
   const data = await chrome.storage.local.get(null);
   const initialData = { ...DEFAULT_SETTINGS, ...data };
   await chrome.storage.local.set(initialData);
@@ -43,9 +76,12 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
-  if (changeInfo.status === 'loading' && changeInfo.url) {
-    tabStats.set(tabId, { network: 0, cosmetic: 0, total: 0 });
-    updateTabBadge(tabId, 0);
+  // Every page load starts a fresh count. Reloads report no `url` change, so they must not
+  // be required here, or the per-page count keeps growing across reloads.
+  if (changeInfo.status === 'loading') {
+    const now = Date.now();
+    // Skip if the content script already reported this page's exact start (it can arrive first).
+    if (now - getTabStats(tabId).pageStart > PAGE_START_GRACE_MS) startPageStats(tabId, now);
   }
 });
 
@@ -65,10 +101,11 @@ if (chrome.declarativeNetRequest && chrome.declarativeNetRequest.onRuleMatchedDe
   chrome.declarativeNetRequest.onRuleMatchedDebug.addListener((info) => {
     const tabId = info.request.tabId;
     if (tabId && tabId !== -1) {
-      const current = tabStats.get(tabId) || { network: 0, cosmetic: 0, total: 0 };
+      const current = getTabStats(tabId);
+      current.matchTimes.push(Date.now());
+      if (current.matchTimes.length > MATCH_LOG_LIMIT) current.matchTimes.shift();
       current.network += 1;
       current.total += 1;
-      tabStats.set(tabId, current);
       updateTabBadge(tabId, current.total);
 
       // Increment persistent global stats
@@ -77,27 +114,40 @@ if (chrome.declarativeNetRequest && chrome.declarativeNetRequest.onRuleMatchedDe
   });
 }
 
-// Helper to increment persistent global statistics
-async function incrementGlobalStats(key, amount = 1) {
+// Persistent global statistics. Increments are summed in memory and written one at a time:
+// concurrent read-modify-write calls would overwrite each other and lose counts.
+const pendingGlobalStats = {};
+let globalStatsWrite = Promise.resolve();
+
+function incrementGlobalStats(key, amount = 1) {
+  pendingGlobalStats[key] = (pendingGlobalStats[key] || 0) + amount;
+  globalStatsWrite = globalStatsWrite.then(flushGlobalStats, flushGlobalStats);
+  return globalStatsWrite;
+}
+
+async function flushGlobalStats() {
+  const keys = Object.keys(pendingGlobalStats);
+  if (!keys.length) return;
   const { stats = { totalBlocked: 0, networkBlocked: 0, cosmeticBlocked: 0, cookiesDismissed: 0 } } =
     await chrome.storage.local.get('stats');
-  stats[key] = (stats[key] || 0) + amount;
-  stats.totalBlocked = (stats.totalBlocked || 0) + amount;
+  for (const key of keys) {
+    const amount = pendingGlobalStats[key];
+    delete pendingGlobalStats[key];
+    stats[key] = (stats[key] || 0) + amount;
+    // Dismissed cookie banners are not blocked items.
+    if (key !== 'cookiesDismissed') stats.totalBlocked = (stats.totalBlocked || 0) + amount;
+  }
   await chrome.storage.local.set({ stats });
 }
 
 // Helper to increment cookie dismiss counter (separate from totalBlocked)
-async function incrementCookieStats(amount = 1) {
-  const { stats = { totalBlocked: 0, networkBlocked: 0, cosmeticBlocked: 0, cookiesDismissed: 0 } } =
-    await chrome.storage.local.get('stats');
-  stats.cookiesDismissed = (stats.cookiesDismissed || 0) + amount;
-  await chrome.storage.local.set({ stats });
+function incrementCookieStats(amount = 1) {
+  return incrementGlobalStats('cookiesDismissed', amount);
 }
 
-// Synchronize declarativeNetRequest rules with current user settings & whitelist
+// Synchronize declarativeNetRequest rules with current user settings
 async function syncRulesWithSettings(settings) {
   const isEnabled = settings.isEnabled !== false;
-  const whitelisted = settings.whitelistedDomains || [];
 
   // Enable/disable the static ruleset
   await chrome.declarativeNetRequest.updateEnabledRulesets({
@@ -105,43 +155,12 @@ async function syncRulesWithSettings(settings) {
     disableRulesetIds: isEnabled ? [] : ['ruleset_1']
   });
 
-  // Manage dynamic allow rules for whitelisted domains
-  // Fetch existing dynamic rules to remove previous allow rules
+  // The only dynamic rules were per-site allowlist rules, a feature that has been removed:
+  // clear any left over from earlier versions so no site stays unblocked.
   const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
-  const ruleIdsToRemove = existingRules.map((r) => r.id);
-
-  const newRules = [];
-  if (isEnabled && whitelisted.length > 0) {
-    whitelisted.forEach((domain, idx) => {
-      newRules.push({
-        id: 1000 + idx,
-        priority: 100, // Higher priority than static block rules
-        action: { type: 'allowAllRequests' },
-        condition: {
-          initiatorDomains: [domain],
-          resourceTypes: [
-            'main_frame',
-            'sub_frame',
-            'stylesheet',
-            'script',
-            'image',
-            'font',
-            'object',
-            'xmlhttprequest',
-            'ping',
-            'media',
-            'websocket',
-            'other'
-          ]
-        }
-      });
-    });
+  if (existingRules.length) {
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: existingRules.map((r) => r.id) });
   }
-
-  await chrome.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds: ruleIdsToRemove,
-    addRules: newRules
-  });
 }
 
 // Extract hostname cleanly
@@ -176,11 +195,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (!tabId && sender.tab) {
           tabId = sender.tab.id;
           url = sender.tab.url;
+          // The top frame's content script reports when its page started: count from there.
+          const pageStart = Number(payload?.pageStart);
+          if (sender.frameId === 0 && Number.isFinite(pageStart) && pageStart > 0 && pageStart <= Date.now()) {
+            startPageStats(tabId, pageStart);
+          }
         }
 
         const hostname = url ? getHostname(url) : '';
-        const whitelisted = (settings.whitelistedDomains || []).includes(hostname);
-        const currentStats = tabStats.get(tabId) || { network: 0, cosmetic: 0, total: 0 };
+        const currentStats = publicTabStats(tabStats.get(tabId));
 
         // Scan on demand; never reuse an assessment from a previous navigation.
         let safety = scoreWebsite(url, null);
@@ -204,8 +227,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           safety,
           scanStatus,
           isEnabled: settings.isEnabled !== false,
-          isWhitelisted: whitelisted,
-          cosmeticFiltering: settings.cosmeticFiltering !== false,
           doomscrollingReminders: settings.doomscrollingReminders !== false,
           doomscrollingThresholdMinutes: settings.doomscrollingThresholdMinutes || 20,
           doomscrollingCooldownMinutes: settings.doomscrollingCooldownMinutes || 60,
@@ -227,39 +248,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         break;
       }
 
-      case 'TOGGLE_SITE_WHITELIST': {
-        const { hostname } = payload;
-        if (!hostname) {
-          sendResponse({ success: false, error: 'No hostname provided' });
-          return;
-        }
-        const settings = await chrome.storage.local.get(null);
-        let list = settings.whitelistedDomains || [];
-
-        const isWhitelisted = list.includes(hostname);
-        if (isWhitelisted) {
-          list = list.filter((h) => h !== hostname);
-        } else {
-          list.push(hostname);
-        }
-
-        settings.whitelistedDomains = list;
-        await chrome.storage.local.set({ whitelistedDomains: list });
-        await syncRulesWithSettings(settings);
-
-        sendResponse({ success: true, isWhitelisted: !isWhitelisted, whitelistedDomains: list });
-        break;
-      }
-
       case 'INCREMENT_COSMETIC_BLOCKED': {
         const tabId = sender.tab?.id;
         const count = payload?.count || 1;
 
         if (tabId && tabId !== -1) {
-          const current = tabStats.get(tabId) || { network: 0, cosmetic: 0, total: 0 };
+          const current = getTabStats(tabId);
           current.cosmetic += count;
           current.total += count;
-          tabStats.set(tabId, current);
           updateTabBadge(tabId, current.total);
           await incrementGlobalStats('cosmeticBlocked', count);
         }
@@ -276,7 +272,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       case 'RESET_STATS': {
         const stats = { totalBlocked: 0, networkBlocked: 0, cosmeticBlocked: 0, cookiesDismissed: 0 };
-        await chrome.storage.local.set({ stats });
+        // Queue behind in-flight increments so a pending write cannot restore the old totals.
+        Object.keys(pendingGlobalStats).forEach((key) => delete pendingGlobalStats[key]);
+        globalStatsWrite = globalStatsWrite.then(() => chrome.storage.local.set({ stats }));
+        await globalStatsWrite;
         tabStats.clear();
         sendResponse({ success: true, stats });
         break;
@@ -285,6 +284,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       case 'UPDATE_SETTINGS': {
         const settings = await chrome.storage.local.get(null);
         const updated = { ...settings, ...payload };
+        // Removed features cannot be switched back on (e.g. by importing an old backup).
+        REMOVED_SETTINGS.forEach((key) => delete updated[key]);
         await chrome.storage.local.set(updated);
         await syncRulesWithSettings(updated);
         sendResponse({ success: true, settings: updated });

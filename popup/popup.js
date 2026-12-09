@@ -11,11 +11,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const masterToggle = document.getElementById('masterToggle');
   const statusText = document.getElementById('statusText');
   const siteDomainEl = document.getElementById('siteDomain');
-  const siteWhitelistToggle = document.getElementById('siteWhitelistToggle');
   const pageBlockedCount = document.getElementById('pageBlockedCount');
   const totalBlockedCount = document.getElementById('totalBlockedCount');
-  const cosmeticToggle = document.getElementById('cosmeticToggle');
-  const trackerToggle = document.getElementById('trackerToggle');
   const cookieToggle = document.getElementById('cookieToggle');
   const reloadTabBtn = document.getElementById('reloadTabBtn');
   const openSettingsBtn = document.getElementById('openSettingsBtn');
@@ -107,11 +104,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         // Update Master Toggle state
-        const isMasterActive = res.isEnabled && !res.isWhitelisted;
-        updateMasterUI(isMasterActive, res.isWhitelisted);
-
-        // Site allowlist toggle
-        siteWhitelistToggle.checked = !res.isWhitelisted;
+        updateMasterUI(res.isEnabled);
 
         // Statistics
         const pageCount = res.tabStats?.total || 0;
@@ -120,19 +113,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         animateValue(totalBlockedCount, 0, totalCount);
 
         // Preferences
-        cosmeticToggle.checked = res.cosmeticFiltering;
         cookieToggle.checked = res.autoDismissCookies !== false;
       }
     );
   }
 
-  function updateMasterUI(isActive, isWhitelisted = false) {
+  function updateMasterUI(isActive) {
     if (isActive) {
       masterHero.classList.remove('paused');
       statusText.textContent = 'Protection Active';
     } else {
       masterHero.classList.add('paused');
-      statusText.textContent = isWhitelisted ? 'Paused on this Site' : 'Protection Paused';
+      statusText.textContent = 'Protection Paused';
     }
   }
 
@@ -148,45 +140,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         showReloadPrompt();
       }
     });
-  });
-
-  // Site Allowlist toggle
-  siteWhitelistToggle.addEventListener('change', () => {
-    if (!currentHostname || currentHostname === 'Unknown') return;
-    chrome.runtime.sendMessage(
-      {
-        action: 'TOGGLE_SITE_WHITELIST',
-        payload: { hostname: currentHostname }
-      },
-      (res) => {
-        if (res && res.success) {
-          updateMasterUI(!res.isWhitelisted, res.isWhitelisted);
-          showReloadPrompt();
-        }
-      }
-    );
-  });
-
-  // Cosmetic toggle change
-  cosmeticToggle.addEventListener('change', () => {
-    chrome.runtime.sendMessage(
-      {
-        action: 'UPDATE_SETTINGS',
-        payload: { cosmeticFiltering: cosmeticToggle.checked }
-      },
-      () => showReloadPrompt()
-    );
-  });
-
-  // Tracker toggle change
-  trackerToggle.addEventListener('change', () => {
-    chrome.runtime.sendMessage(
-      {
-        action: 'UPDATE_SETTINGS',
-        payload: { trackerBlocking: trackerToggle.checked }
-      },
-      () => showReloadPrompt()
-    );
   });
 
   // Cookie auto-decline toggle change

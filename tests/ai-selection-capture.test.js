@@ -16,8 +16,8 @@ test('selection screenshot is cropped using pixel scaling and private rectangles
  assert.deepEqual(f.masks[0],[17,17,86,26]);
  assert.equal(f.closed(),true);
 });
-test('inactive tabs and paused sites never capture pixels',async()=>{
- for(const options of [{active:false},{settings:{isEnabled:false}},{settings:{whitelistedDomains:['example.org']}}]) {
+test('inactive tabs and paused protection never capture pixels',async()=>{
+ for(const options of [{active:false},{settings:{isEnabled:false}}]) {
   const f=setup(options);
   await assert.rejects(captureSelection(payload,sender,f.api,f.imaging));
   assert.equal(f.captures(),0);

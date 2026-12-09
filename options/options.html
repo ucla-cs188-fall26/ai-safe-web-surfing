@@ -40,13 +40,6 @@
           <span>Overview</span>
         </button>
 
-        <button class="nav-tab" data-tab="tab-whitelist">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          </svg>
-          <span>Allowlist</span>
-        </button>
-
         <button class="nav-tab" data-tab="tab-filters">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
@@ -143,17 +136,6 @@
 
           <div class="setting-item">
             <div class="setting-text">
-              <h4>Cosmetic DOM Cleaner</h4>
-              <p>Hides blank ad wrappers, collapsed boxes, and sticky banner ads on web pages.</p>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="settingCosmeticEngine" checked>
-              <span class="slider round"></span>
-            </label>
-          </div>
-
-          <div class="setting-item">
-            <div class="setting-text">
               <h4>Auto-Skip Video Ads</h4>
               <p>Automatically accelerates and clicks skip buttons on streaming media players.</p>
             </div>
@@ -221,30 +203,6 @@
         </div>
       </section>
 
-      <!-- Whitelist Tab -->
-      <section class="tab-pane" id="tab-whitelist">
-        <header class="pane-header">
-          <div>
-            <h1>Domain Allowlist</h1>
-            <p>ShieldBlock will pause filtering on these trusted domains</p>
-          </div>
-        </header>
-
-        <div class="input-action-bar">
-          <input type="text" id="whitelistInput" placeholder="e.g. example.com or trusted-site.org">
-          <button class="btn btn-primary" id="addWhitelistBtn">Add Domain</button>
-        </div>
-
-        <div class="items-list-container">
-          <div class="list-header">
-            <span>Whitelisted Domains (<span id="whitelistCount">0</span>)</span>
-          </div>
-          <ul class="domain-list" id="whitelistUl">
-            <!-- Dynamically populated -->
-          </ul>
-        </div>
-      </section>
-
       <!-- Custom Filters Tab -->
       <section class="tab-pane" id="tab-filters">
         <header class="pane-header">
@@ -274,7 +232,7 @@
         <header class="pane-header">
           <div>
             <h1>Backup & Data Portability</h1>
-            <p>Export your whitelist and custom preferences or restore from a backup</p>
+            <p>Export your custom preferences or restore from a backup</p>
           </div>
         </header>
 
@@ -282,7 +240,7 @@
           <div class="setting-item">
             <div class="setting-text">
               <h4>Export Configuration</h4>
-              <p>Download a JSON backup of your whitelist, custom rules, and preferences.</p>
+              <p>Download a JSON backup of your custom rules and preferences.</p>
             </div>
             <button class="btn btn-secondary" id="exportBtn">Export JSON</button>
           </div>

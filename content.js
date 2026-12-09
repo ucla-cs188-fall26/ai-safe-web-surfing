@@ -90,8 +90,6 @@
   }
 
   let isEnabled = true;
-  let isWhitelisted = false;
-  let cosmeticFiltering = true;
   let autoDismissCookies = true;
   let blockedCount = 0;
   let observer = null;
@@ -124,7 +122,12 @@
     '[id*="google_ads_iframe"]',
     '[id^="gpt_unit_"]',
     '[id^="dfp-ad-"]',
+    '[id^="div-gpt-ad"]',
     'div[data-google-query-id]',
+    // Class selectors are case-sensitive; many sites (e.g. BuzzFeed) use "Ad"/"AD".
+    '[class~="ad" i]',
+    '.ad-placeholder',
+    '.js-ad-slot',
     '.trc_related_container',
     '.trc_rbox_div',
     '.outbrain_widget_container',
@@ -173,18 +176,115 @@
     return true;
   }
 
-  // Robust click trigger that dispatches both native click and synthetic mouse events
+  // Dispatch exactly one click: a second click would undo toggles and re-close settings panels.
+  function clickOnce(el) {
+    if (typeof el.click === 'function') {
+      el.click();
+    } else {
+      // SVG and other non-HTML elements have no click() method.
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, composed: true }));
+    }
+  }
+
   function triggerClick(el) {
     if (!el) return;
     try {
-      el.click();
-    } catch {}
-    try {
-      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, composed: true }));
+      clickOnce(el);
     } catch {}
     try {
       window.dispatchEvent(new CustomEvent('shieldblock:cookie-dismissed', { detail: { targetId: el.id } }));
     } catch {}
+  }
+
+  // Consent banners are often rendered inside open shadow roots (e.g. consentmanager.net),
+  // where document.querySelector cannot see them.
+  function getSearchRoots() {
+    const roots = [document];
+    for (let i = 0; i < roots.length; i++) {
+      for (const el of roots[i].querySelectorAll('*')) {
+        if (el.shadowRoot) roots.push(el.shadowRoot);
+      }
+    }
+    return roots;
+  }
+
+  function deepQuerySelector(selector, roots) {
+    for (const root of roots) {
+      const el = root.querySelector(selector);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  function deepQuerySelectorAll(selector, roots) {
+    return roots.flatMap((root) => Array.from(root.querySelectorAll(selector)));
+  }
+
+  // Ask cookie-cmp-api.js (page world) to use the platform's own "reject all" API.
+  function rejectViaCmpApi() {
+    const html = document.documentElement;
+    if (!html || html.hasAttribute('data-shieldblock-cmp-rejected')) return false;
+    try {
+      window.dispatchEvent(new CustomEvent('shieldblock:reject-cmp'));
+    } catch {
+      return false;
+    }
+    return html.hasAttribute('data-shieldblock-cmp-rejected');
+  }
+
+  const CONSENT_DIALOG_TEXT = /cookie|consent|privacy|personal (data|information)|vendor|partner|purpose/i;
+
+  // Consent toggles in preference centers: native checkboxes and ARIA switches/checkboxes.
+  const CONSENT_TOGGLE_SELECTOR = 'input[type="checkbox"], [role="switch"], [role="checkbox"]';
+
+  function isToggleOn(el) {
+    return el.tagName === 'INPUT' ? el.checked : el.getAttribute('aria-checked') === 'true';
+  }
+
+  // Disabled toggles are the "strictly necessary" ones that cannot be refused.
+  function isToggleLocked(el) {
+    return el.disabled === true ||
+      el.getAttribute('aria-disabled') === 'true' ||
+      !!el.closest('[aria-disabled="true"], fieldset[disabled]');
+  }
+
+  // "All vendors" / "Select all" toggles switch many others at once, so they go first.
+  function isMasterToggle(el) {
+    if (Array.from(el.attributes).some((attr) => attr.value === 'all')) return true;
+    const label = [el.getAttribute('aria-label'), el.labels?.[0]?.textContent, el.closest('label')?.textContent]
+      .filter(Boolean)
+      .join(' ');
+    return /\ball\b/i.test(label);
+  }
+
+  // Switch off every consent toggle that can be refused inside a consent dialog.
+  async function switchOffConsentToggles(container) {
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 150));
+    const onToggles = () => Array.from(container.querySelectorAll(CONSENT_TOGGLE_SELECTOR))
+      .filter((el) => isToggleOn(el) && !isToggleLocked(el));
+    let switched = 0;
+    const switchOff = (el) => {
+      // Read the state right before clicking: switching one toggle can cascade to others.
+      if (!isToggleOn(el)) return;
+      try {
+        clickOnce(el);
+        switched++;
+      } catch {}
+    };
+
+    const masters = onToggles().filter(isMasterToggle);
+    if (masters.length) {
+      masters.forEach(switchOff);
+      await pause();
+    }
+    // Repeat in case the page re-enables toggles asynchronously after a master toggle.
+    for (let pass = 0; pass < 3; pass++) {
+      const remaining = onToggles();
+      if (!remaining.length) break;
+      remaining.forEach(switchOff);
+      await pause();
+    }
+    return switched;
   }
 
   // Cookie consent banner container selectors
@@ -228,12 +328,15 @@
     '#usercentrics-root',
     '.cmp-container',
     '#qc-cmp2-container',
-    '.sp_message_container'
+    '.sp_message_container',
+    // consentmanager.net (rendered inside a shadow root)
+    '#cmpbox'
   ];
 
   // Specific high-confidence vendor/CMP selectors safe to query globally
   const SPECIFIC_COOKIE_BUTTON_SELECTORS = [
     '#onetrust-reject-all-handler',
+    '.cmpboxbtnno',
     '.onetrust-close-btn-handler',
     '#CybotCookiebotDialogBodyButtonDecline',
     '#CybotCookiebotDialogBodyLevelButtonLevelOptinDeclineAll',
@@ -374,7 +477,8 @@
       chrome.runtime.sendMessage(
         {
           action: 'GET_PAGE_STATUS',
-          payload: { url: window.location.href }
+          // timeOrigin lets the background count requests blocked since this page started.
+          payload: { url: window.location.href, pageStart: performance.timeOrigin }
         },
         (response) => {
           if (chrome.runtime.lastError || !response) {
@@ -382,22 +486,20 @@
           }
 
           isEnabled = response.isEnabled !== false;
-          isWhitelisted = !!response.isWhitelisted;
-          cosmeticFiltering = response.cosmeticFiltering !== false;
           doomscrollingReminders = response.doomscrollingReminders !== false;
           doomscrollingThresholdMinutes = clampMinutes(response.doomscrollingThresholdMinutes, 20);
           doomscrollingCooldownMinutes = clampMinutes(response.doomscrollingCooldownMinutes, 60);
           autoDismissCookies = response.autoDismissCookies !== false;
 
-          if (isEnabled && !isWhitelisted && cosmeticFiltering) {
+          if (isEnabled) {
             startCosmeticFilter();
             startVideoAdSkipper();
           }
-          if (isEnabled && !isWhitelisted && doomscrollingReminders) {
+          if (isEnabled && doomscrollingReminders) {
             startDoomscrollingDetector();
           }
 
-          if (isEnabled && !isWhitelisted && autoDismissCookies) {
+          if (isEnabled && autoDismissCookies) {
             startCookieAutoDismiss();
           }
         }
@@ -523,21 +625,21 @@
 
   // Scan and remove ad elements from the DOM
   function purgeAds() {
-    if (!isEnabled || isWhitelisted || !cosmeticFiltering) return;
+    if (!isEnabled) return;
 
     try {
       const adElements = document.querySelectorAll(COMBINED_SELECTOR);
       let newRemoved = 0;
 
+      // querySelectorAll returns document order, so an ad's wrapper is handled before its children.
       adElements.forEach((el) => {
-        // Only count if not previously processed
-        if (!el.dataset.sbBlocked) {
-          el.dataset.sbBlocked = 'true';
-          el.style.setProperty('display', 'none', 'important');
-          el.style.setProperty('visibility', 'hidden', 'important');
-          el.style.setProperty('height', '0px', 'important');
-          newRemoved++;
-        }
+        if (el.dataset.sbBlocked) return;
+        el.dataset.sbBlocked = 'true';
+        el.style.setProperty('display', 'none', 'important');
+        el.style.setProperty('visibility', 'hidden', 'important');
+        el.style.setProperty('height', '0px', 'important');
+        // One ad is often several nested matches (placeholder > slot > iframe): count it once.
+        if (!el.parentElement?.closest('[data-sb-blocked]')) newRemoved++;
       });
 
       if (newRemoved > 0) {
@@ -552,15 +654,19 @@
   // Video Ad Auto-Skipper & Overlay Closer
   function startVideoAdSkipper() {
     setInterval(() => {
-      if (!isEnabled || isWhitelisted) return;
+      if (!isEnabled) return;
 
       // Click standard skip buttons when active
       for (const selector of SKIP_SELECTORS) {
         const btn = document.querySelector(selector);
         if (btn && btn.offsetParent !== null) {
           btn.click();
-          blockedCount++;
-          notifyBackground(1);
+          // The button can stay visible for a few ticks: count each skipped ad once.
+          if (!btn.dataset.sbSkipCounted) {
+            btn.dataset.sbSkipCounted = 'true';
+            blockedCount++;
+            notifyBackground(1);
+          }
           break;
         }
       }
@@ -615,7 +721,7 @@
 
   // Cookie Auto-Dismiss: detect banners and click decline/reject buttons
   function attemptCookieDismiss() {
-    if (!isEnabled || isWhitelisted || !autoDismissCookies) return;
+    if (!isEnabled || !autoDismissCookies) return;
 
     // 1. Check Shadow DOM CMPs (e.g. Usercentrics v2)
     const usercentricsRoot = document.querySelector('#usercentrics-root');
@@ -632,10 +738,12 @@
       }
     }
 
+    const roots = getSearchRoots();
+
     // 2. High-confidence CMP-specific buttons safe to check globally
     for (const selector of SPECIFIC_COOKIE_BUTTON_SELECTORS) {
       try {
-        const btn = document.querySelector(selector);
+        const btn = deepQuerySelector(selector, roots);
         if (btn && !btn.dataset.sbClicked && isElementVisible(btn)) {
           btn.dataset.sbClicked = 'true';
           const parentBanner = btn.closest(COOKIE_BANNER_COMBINED_SELECTOR);
@@ -652,9 +760,19 @@
     }
 
     // 3. Locate visible cookie banners and evaluate scoped selectors & decline text
-    const banners = document.querySelectorAll(COOKIE_BANNER_COMBINED_SELECTOR);
+    const banners = deepQuerySelectorAll(COOKIE_BANNER_COMBINED_SELECTOR, roots);
     for (const banner of banners) {
       if (banner.dataset.sbDismissed || !isElementVisible(banner)) continue;
+
+      // Prefer the consent platform's own "reject all" API: it also refuses purposes and
+      // vendors that its UI hides behind tabs, which clicking cannot reach.
+      if (rejectViaCmpApi()) {
+        banner.dataset.sbDismissed = 'true';
+        cookieDismissed = true;
+        notifyCookieDismissed();
+        setTimeout(hideCookieBanners, 300);
+        return;
+      }
 
       let bannerHandled = false;
       // Scoped button search inside confirmed banner
@@ -693,6 +811,15 @@
 
       // 4. Two-Step Fallback: If no direct reject button exists on the banner, enter Settings/Options
       if (attemptTwoStepDecline(banner)) {
+        return;
+      }
+
+      // 5. Banners that show the consent toggles directly: switch them off, then save.
+      if (!isNavigatingSettings && Array.from(banner.querySelectorAll(CONSENT_TOGGLE_SELECTOR)).some(isToggleOn)) {
+        isNavigatingSettings = true;
+        resolvePreferenceCenter(banner, banner).finally(() => {
+          isNavigatingSettings = false;
+        });
         return;
       }
     }
@@ -737,15 +864,17 @@
 
     // Step 2: Handle preference center after it opens
     setTimeout(() => {
-      resolvePreferenceCenter(banner);
-      isNavigatingSettings = false;
+      resolvePreferenceCenter(banner).finally(() => {
+        isNavigatingSettings = false;
+      });
     }, 450);
 
     return true;
   }
 
-  // Resolves the opened preference center modal (rejects all / confirms minimal choices)
-  function resolvePreferenceCenter(originalBanner) {
+  // Resolves the opened preference center modal: switches off every optional consent
+  // toggle, then rejects all / confirms the minimal choices.
+  async function resolvePreferenceCenter(originalBanner, knownModal = null) {
     const dialogSelectors = [
       '#onetrust-pc-sdk',
       '.ot-pc-container',
@@ -757,15 +886,20 @@
       COOKIE_BANNER_COMBINED_SELECTOR
     ].join(', ');
 
-    const dialogs = document.querySelectorAll(dialogSelectors);
-    let targetModal = null;
-    for (const d of dialogs) {
-      if (isElementVisible(d)) {
-        targetModal = d;
-        break;
-      }
+    const looksLikeConsent = (el) => CONSENT_DIALOG_TEXT.test(el.textContent || '');
+    let targetModal = knownModal;
+    if (!targetModal) {
+      const dialogs = deepQuerySelectorAll(dialogSelectors, getSearchRoots()).filter(isElementVisible);
+      targetModal = dialogs.find(looksLikeConsent) || dialogs[0] || null;
     }
     if (!targetModal) targetModal = originalBanner || document.body;
+
+    // Only ever touch checkboxes inside a consent dialog (never a newsletter form or the page).
+    if (targetModal !== document.body && looksLikeConsent(targetModal)) {
+      try {
+        await switchOffConsentToggles(targetModal);
+      } catch {}
+    }
 
     // 1. Look for a "Reject All" / "Object All" / "Disallow All" button in the modal
     for (const selector of COOKIE_SAVE_BUTTON_SELECTORS) {
@@ -811,9 +945,9 @@
 
   // Hide remaining cookie banners after dismissal via CSS and unlock page scrolling
   function hideCookieBanners() {
-    if (!isEnabled || isWhitelisted || !autoDismissCookies) return;
+    if (!isEnabled || !autoDismissCookies) return;
 
-    const banners = document.querySelectorAll(COOKIE_BANNER_COMBINED_SELECTOR);
+    const banners = deepQuerySelectorAll(COOKIE_BANNER_COMBINED_SELECTOR, getSearchRoots());
     banners.forEach((banner) => {
       // Only hide banners that were successfully dismissed/clicked
       if (banner.dataset.sbDismissed || banner.querySelector('[data-sb-clicked]')) {
@@ -859,7 +993,7 @@
     }
 
     // Retry a few times with increasing delays for dynamically injected banners
-    const retryDelays = [300, 800, 1500, 3000];
+    const retryDelays = [300, 800, 1500, 3000, 5000, 8000];
     retryDelays.forEach((delay) => {
       setTimeout(() => {
         attemptCookieDismiss();

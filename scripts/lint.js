@@ -11,6 +11,7 @@ const JS_FILES = [
   'website-score.js',
   'safety-warning.js',
   'content.js',
+  'cookie-cmp-api.js',
     'dark-pattern-model.js',
     'dark-patterns.js',
     'ai-selection.js',

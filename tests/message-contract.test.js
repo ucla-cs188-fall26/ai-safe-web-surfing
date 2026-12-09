@@ -18,7 +18,6 @@ describe('Message Passing Contract & Action Synchronization Tests', () => {
     const requiredActions = [
       'GET_PAGE_STATUS',
       'TOGGLE_GLOBAL',
-      'TOGGLE_SITE_WHITELIST',
       'INCREMENT_COSMETIC_BLOCKED',
       'INCREMENT_COOKIES_DISMISSED',
       'RESET_STATS',

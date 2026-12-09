@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ShieldBlock cookie preferences demo</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 2rem; }
+    .cookie-banner, [role="dialog"] { position: fixed; inset: auto 1rem 1rem; padding: 1rem; background: #fff; border: 1px solid #999; }
+    [role="dialog"] { inset: 10% 20%; }
+    [role="switch"], [role="checkbox"] { cursor: pointer; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <h1>Cookie preferences demo</h1>
+  <p>Open with <code>?mode=dialog</code> (settings dialog) or <code>?mode=inline-shadow</code> (toggles inside a shadow-DOM banner).
+    With ShieldBlock's cookie auto-decline on, every optional toggle should end up off and be saved.</p>
+
+  <!-- Unrelated form: ShieldBlock must not change it. -->
+  <label><input type="checkbox" id="newsletter" checked> Send me the newsletter</label>
+
+  <template id="dialog-mode">
+    <div class="cookie-banner" id="banner">
+      <p>We use cookies to improve your experience.</p>
+      <button type="button" id="accept-all">Accept all</button>
+      <button type="button" id="manage">Manage preferences</button>
+    </div>
+    <div role="dialog" aria-modal="true" aria-label="Cookie preferences" id="prefs" hidden>
+      <h2>Cookie preferences</h2>
+      <label><input type="checkbox" data-consent="necessary" checked disabled> Strictly necessary</label><br>
+      <label><input type="checkbox" data-consent="analytics" checked> Analytics</label><br>
+      <span>Marketing</span>
+      <button type="button" role="switch" aria-checked="true" data-consent="marketing">On</button><br>
+      <h3>Partners</h3>
+      <span role="checkbox" aria-checked="true" aria-label="All partners" tabindex="0" id="all-partners">All</span><br>
+      <label><input type="checkbox" data-consent="partner-a" class="partner" checked> Partner A</label>
+      <label><input type="checkbox" data-consent="partner-b" class="partner" checked> Partner B</label>
+      <label><input type="checkbox" data-consent="partner-c" class="partner" checked> Partner C</label><br>
+      <button type="button" id="save">Save preferences</button>
+      <button type="button" class="accept">Accept all</button>
+    </div>
+  </template>
+
+  <script>
+    window.savedConsent = null;
+    const mode = new URLSearchParams(location.search).get('mode') || 'dialog';
+
+    function readConsent(root) {
+      const result = {};
+      root.querySelectorAll('[data-consent]').forEach((el) => {
+        result[el.dataset.consent] = el.tagName === 'INPUT' ? el.checked : el.getAttribute('aria-checked') === 'true';
+      });
+      return result;
+    }
+
+    function wireToggles(root) {
+      root.querySelectorAll('[role="switch"], [role="checkbox"]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const on = el.getAttribute('aria-checked') !== 'true';
+          el.setAttribute('aria-checked', String(on));
+          el.textContent = el.id === 'all-partners' ? 'All' : on ? 'On' : 'Off';
+          // Master toggle drives every partner checkbox, like real consent platforms.
+          if (el.id === 'all-partners') root.querySelectorAll('.partner').forEach((p) => { p.checked = on; });
+        });
+      });
+    }
+
+    function save(root, container) {
+      window.savedConsent = readConsent(root);
+      container.remove();
+    }
+
+    if (mode === 'dialog') {
+      document.body.append(document.getElementById('dialog-mode').content.cloneNode(true));
+      const banner = document.getElementById('banner');
+      const prefs = document.getElementById('prefs');
+      wireToggles(prefs);
+      document.getElementById('manage').addEventListener('click', () => {
+        // A second click (double dispatch) would close the panel again.
+        prefs.hidden = !prefs.hidden;
+        banner.hidden = !prefs.hidden;
+      });
+      document.getElementById('accept-all').addEventListener('click', () => { window.savedConsent = 'accepted-all'; banner.remove(); });
+      prefs.querySelector('.accept').addEventListener('click', () => { window.savedConsent = 'accepted-all'; prefs.remove(); });
+      document.getElementById('save').addEventListener('click', () => save(prefs, prefs));
+    } else {
+      // Banner rendered late inside an open shadow root, with the toggles shown directly.
+      setTimeout(() => {
+        const host = document.createElement('div');
+        host.id = 'consent-host';
+        document.body.append(host);
+        const root = host.attachShadow({ mode: 'open' });
+        root.innerHTML = `
+          <div class="cookie-banner" style="position:fixed;bottom:1rem;left:1rem;right:1rem;background:#fff;border:1px solid #999;padding:1rem">
+            <p>We and our partners use cookies. Choose which purposes you allow.</p>
+            <label><input type="checkbox" data-consent="necessary" checked disabled> Necessary</label>
+            <label><input type="checkbox" data-consent="statistics" checked> Statistics</label>
+            <label><input type="checkbox" data-consent="advertising" checked> Advertising</label>
+            <button type="button" role="switch" aria-checked="true" data-consent="personalisation">On</button>
+            <button type="button" id="accept-all">Accept all</button>
+            <button type="button" id="save">Save choices</button>
+          </div>`;
+        wireToggles(root);
+        const banner = root.querySelector('.cookie-banner');
+        root.getElementById('accept-all').addEventListener('click', () => { window.savedConsent = 'accepted-all'; banner.remove(); });
+        root.getElementById('save').addEventListener('click', () => save(root, banner));
+      }, 600);
+    }
+  </script>
+</body>
+</html>
