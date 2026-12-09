@@ -6,7 +6,7 @@
   let sequence=0,groupSequence=0,rejected=0,batchesUsed=0,batchBudget=30,includeOffscreen=false,inventory=[],mode='standard';
   const nodeVersions=new WeakMap();
   const ids=new WeakMap(),groups=new WeakMap(),nodes=new Map(),snapshots=new Map(),cache=new CoverageCache(),findings=new Map();
-  const allowed=()=>settings.isEnabled!==false && !(settings.whitelistedDomains||[]).includes(location.hostname);
+  const allowed=()=>settings.isEnabled!==false;
   const automatic=()=>allowed() && settings.automaticAIAnalysis!==false;
   const show=()=>allowed() && settings.darkPatternDetection!==false;
   const title=s=>globalThis.ShieldPatternEvidence?.categoryTitle(s)||s.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
@@ -147,8 +147,8 @@
     render();schedule();
   }
   async function start(){
-    settings=await chrome.storage.local.get(['isEnabled','darkPatternDetection','automaticAIAnalysis','aiBroadReview','whitelistedDomains']);
-    chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local')return;for(const key of ['isEnabled','darkPatternDetection','automaticAIAnalysis','aiBroadReview','whitelistedDomains'])if(changes[key])settings[key]=changes[key].newValue;applySettings();});
+    settings=await chrome.storage.local.get(['isEnabled','darkPatternDetection','automaticAIAnalysis','aiBroadReview']);
+    chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local')return;for(const key of ['isEnabled','darkPatternDetection','automaticAIAnalysis','aiBroadReview'])if(changes[key])settings[key]=changes[key].newValue;applySettings();});
     observer=new MutationObserver(records=>{if(records.every(r=>r.target===host))return;schedule();});observer.observe(document.body,{childList:true,subtree:true,characterData:true});
     let frame=0;const reposition=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;render();schedule();});};
     document.addEventListener('change',()=>{collect();render();schedule();},true);

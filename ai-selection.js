@@ -26,7 +26,7 @@
   const output = make('p','',bubble); output.setAttribute('role','status');
   make('small','Local analysis · Visible selected area only. Form fields, editable areas, embedded frames, and shadow components are masked in images. Suggestions, not verified facts.',bubble);
   const retry = make('button','Retry analysis',bubble); retry.type = 'button'; retry.hidden = true;
-  const allowed = () => settings.isEnabled !== false && !(settings.whitelistedDomains || []).includes(location.hostname);
+  const allowed = () => settings.isEnabled !== false;
   const excluded = n => n.closest('input:not([type="checkbox"]):not([type="radio"]),textarea,select,[contenteditable],[hidden],[aria-hidden="true"],script,style,noscript,#shield-ai-labels,#shield-ai-selection');
   function textOf(node) {
     if (excluded(node)) return '';
@@ -154,11 +154,11 @@
   addEventListener('scroll',position,{passive:true}); addEventListener('resize',position);
   addEventListener('pagehide',() => { generation++; stop(); bubble.hidden = true; });
   async function start() {
-    settings = await chrome.storage.local.get(['isEnabled','whitelistedDomains']);
+    settings = await chrome.storage.local.get(['isEnabled']);
     document.body.append(host); host.style.display = allowed() ? 'block' : 'none';
     chrome.storage.onChanged.addListener((changes,area) => {
       if (area !== 'local') return;
-      for (const key of ['isEnabled','whitelistedDomains']) if (changes[key]) settings[key] = changes[key].newValue;
+      if (changes.isEnabled) settings.isEnabled = changes.isEnabled.newValue;
       host.style.display = allowed() ? 'block' : 'none';
       if (!allowed()) dismiss();
     });

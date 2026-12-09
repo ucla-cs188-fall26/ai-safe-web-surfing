@@ -14,7 +14,9 @@ function detector(threshold = 1) {
     addEventListener: (name, fn) => { listeners[name] = fn; },
     createElement: () => ({ setAttribute() {}, addEventListener(name, fn) { this[name] = fn; },
       remove() { this.removed = true; } }),
-    body: { appendChild: (el) => cards.push(el) }
+    body: { appendChild: (el) => cards.push(el) },
+    // Cosmetic filtering always runs: give it an empty page to scan.
+    readyState: 'complete', querySelectorAll: () => []
   };
   const window = {
     location: { href: 'https://example.com/' }, scrollY: 0,
@@ -24,8 +26,10 @@ function detector(threshold = 1) {
   };
   vm.runInNewContext(fs.readFileSync(require.resolve('../content.js'), 'utf8'), {
     window, document, performance: { now: () => time }, Date: { now: () => time },
+    // Ad filtering and the video-ad skipper run too; their timers are not under test.
+    MutationObserver: class { observe() {} }, setInterval: () => 0, setTimeout: () => 0,
     chrome: { runtime: { sendMessage(message, callback) {
-      callback({ isEnabled: true, cosmeticFiltering: false, doomscrollingThresholdMinutes: threshold });
+      callback({ isEnabled: true, doomscrollingThresholdMinutes: threshold });
     } } }
   });
   return {

@@ -33,7 +33,7 @@ If a teammate sent you a packaged extension ZIP, extract that instead. Locate th
 3. Click **Load unpacked** and select the folder containing `manifest.json`, not the ZIP or its parent folder.
 4. Confirm **ShieldBlock - Ad & Tracker Blocker** appears and is enabled. If Chrome shows an error, resolve it before continuing.
 5. Open the puzzle-piece menu in the toolbar and pin ShieldBlock.
-6. Open or refresh a normal website. Click the ShieldBlock icon and make sure protection is on and the current site is not allowlisted.
+6. Open or refresh a normal website. Click the ShieldBlock icon and make sure protection is on.
 
 **Expected result:** the popup opens and shows protection controls and page information. This confirms installation; it does not by itself prove that an ad request was blocked. Continue to step 4 to check blocking.
 
@@ -88,7 +88,7 @@ If Ollama runs as a system service, configure `OLLAMA_ORIGINS` in the service en
 
 1. Visit `http://127.0.0.1:11434` in your browser. It should respond that Ollama is running. This checks the server, not the extension's origin permission.
 2. In ShieldBlock settings, enable **Automatic Local AI Analysis**. Enable **Show AI Labels** in the popup or settings to display results.
-3. Open or refresh a normal HTTP(S) page with visible text. Keep protection enabled and the site off the allowlist.
+3. Open or refresh a normal HTTP(S) page with visible text. Keep protection enabled.
 4. Wait for analysis; a cold model may take longer. Findings appear progressively, and not every page produces a finding.
 5. For a direct check, click **Select for AI analysis** at the lower left, then click a text element. The click selects it rather than activating it. Wait for the analysis bubble to finish. Press Escape to dismiss it.
 
@@ -110,7 +110,7 @@ On Windows, use `py -m http.server 8000` if `python3` is unavailable. Leave the 
 http://localhost:8000/test-ad-page.html
 ```
 
-1. Ensure ShieldBlock protection is on and localhost is not allowlisted. Temporarily disable other ad blockers for this comparison.
+1. Ensure ShieldBlock protection is on. Temporarily disable other ad blockers for this comparison.
 2. Check that the cosmetic ad examples are hidden. Click **Inject Dynamic Ad Banner** and check that the injected banner is hidden too.
 3. Open Chrome DevTools → **Network**, then click **Simulate Ad Network Fetch**. Matching ad-domain requests should fail with `ERR_BLOCKED_BY_CLIENT` / `(blocked:other)` or an equivalent blocked indication.
 4. Turn ShieldBlock off and refresh. Compare the visible ad examples and request results, then turn protection back on and refresh again.
@@ -128,7 +128,7 @@ Keep the updated files in the installed folder, click the extension's **Reload**
 | Problem | What to check |
 | --- | --- |
 | Chrome cannot find the manifest | Extract the ZIP and select the folder directly containing `manifest.json`. |
-| Popup works but nothing happens on a page | Refresh the page; enable protection; remove the site from the allowlist; check Chrome's extension site-access permission. |
+| Popup works but nothing happens on a page | Refresh the page; enable protection; check Chrome's extension site-access permission. |
 | AI says it cannot reach Ollama | Start Ollama on this computer and check `http://127.0.0.1:11434`. |
 | AI reports an origin error / HTTP 403 | Use the installed extension ID in `OLLAMA_ORIGINS`, then fully restart the Ollama server/app. |
 | AI reports a missing model / HTTP 404 | Run `ollama pull gemma3:4b`; confirm with `ollama list`. |
@@ -137,7 +137,7 @@ Keep the updated files in the installed folder, click the extension's **Reload**
 | AI times out | Wait for the model to become ready, reduce other heavy workloads, then use **Retry analysis**. |
 | No AI labels appear | Enable automatic analysis and label visibility; try manual selection to distinguish no findings from a setup problem. |
 | AI does not work on a PDF, browser settings, or a local file | Use a top-level HTTP(S) webpage. Browser internal pages, PDFs, and iframe contents are excluded. |
-| An ad is still visible | Check protection and allowlist state, refresh, and compare with other blockers disabled. The rules do not cover every ad. |
+| An ad is still visible | Check that protection is on, refresh, and compare with other blockers disabled. The rules do not cover every ad. |
 
 ## Walkthrough pages
 
@@ -172,13 +172,13 @@ Additional checks: `npm run test:manifest`, `npm run test:rules`, `npm run test:
 - The local safety score checks connection and form risks. It does not verify business legitimacy or factual claims.
 - Mindful browsing reminders track active scrolling; settings include a temporary one-minute test threshold.
 - Video handling attempts to skip or accelerate recognized ad segments; success varies by site.
-- The popup and settings provide protection controls, a site allowlist, counters, custom filters, and settings import/export.
+- The popup and settings provide protection controls, counters, custom filters, and settings import/export.
 
 ## AI behavior and privacy details
 
 ### Local language pattern detection
 
-Enabled by default; toggle **Language Pattern Detection** under **Protection Engines** in settings. Reload the extension and open or refresh a page. A collapsed, dismissible panel lists up to five suspicious headlines or article/main links with explanations. It respects the master switch and site allowlist, and updates as page text changes.
+Enabled by default; toggle **Language Pattern Detection** under **Protection Engines** in settings. Reload the extension and open or refresh a page. A collapsed, dismissible panel lists up to five suspicious headlines or article/main links with explanations. It respects the master switch and updates as page text changes.
 
 The bundled English classifier (`dark-pattern-model.js`) is a hand-weighted rules baseline, not a trained ML model. It detects clickbait phrases, combinations of sensational wording and emphasis, extraordinary promises, and urgency pressure. Scores are internal rule weights, not calibrated confidence or truth judgments. It cannot verify claims, infer intent, or reliably understand satire, quotation, or context; false positives and missed patterns are expected. No page text is stored or transmitted. It scans at most 400 candidate elements per debounced update and does not read form fields or editable areas.
 
@@ -187,7 +187,7 @@ Try a headline such as “You won't believe what happens next”, “SHOCKING NE
 
 ### Automatic local AI labels
 
-Reload the unpacked extension at `chrome://extensions`, then refresh a normal HTTP(S) page. Local AI analysis starts after page content appears and checks nearby visible content as you scroll (30 automatic batches, extendable from the page panel). **Show AI Labels** in the popup or Protection Engines settings only controls visibility; hiding and showing labels reuses the page's cached results. **Automatic Local AI Analysis** in settings controls background inference. Paused protection and allowlisted sites are excluded. Findings are suggestions, not verified deception.
+Reload the unpacked extension at `chrome://extensions`, then refresh a normal HTTP(S) page. Local AI analysis starts after page content appears and checks nearby visible content as you scroll (30 automatic batches, extendable from the page panel). **Show AI Labels** in the popup or Protection Engines settings only controls visibility; hiding and showing labels reuses the page's cached results. **Automatic Local AI Analysis** in settings controls background inference. Paused protection is excluded. Findings are suggestions, not verified deception.
 
 Complete step 3 above before using AI analysis. Keep Ollama running while using these features.
 
@@ -210,4 +210,4 @@ Potential misinformation appears as **Claim needs verification**. It identifies 
 
 Click **Select for AI analysis** at the lower left of a normal HTTP(S) page, then click a text element, image, card, or control. The click selects the element rather than activating it. A nearby bubble shows the selected excerpt and a detailed local analysis covering concerns, context, uncertainties, and practical checks. Press Escape to cancel selection or dismiss the bubble. Manual reviews take priority over automatic scans; simultaneous manual requests run in order. Automatic scans resume afterward. Retry is available if Ollama is unavailable or a request times out.
 
-Manual review uses the same local `gemma3:4b` model and works with automatic analysis disabled. Paused protection and allowlisted sites still exclude review. Manual reviews include a cropped image of the visible selected area by default, alongside bounded text, checkbox state, and computed styles. Disable **Include selected area image** in the bubble for text-only review. Form controls, editable areas, embedded frames, and detectable shadow/custom components are masked before the crop is sent to local Ollama. The bubble previews the captured image. Screenshots are cropped and redacted in the extension worker, resized to a maximum side of 1,280 pixels, and kept in page memory. Automatic scanning remains text-and-style only. Nearby text provides limited context. The selected text excerpt is limited to 500 characters. Image capture covers only the visible portion of the element; offscreen content requires scrolling and selecting again. The model can review imagery, text within images, and visual layout, but cannot verify image authenticity, facts, or interaction history.
+Manual review uses the same local `gemma3:4b` model and works with automatic analysis disabled. Paused protection still excludes review. Manual reviews include a cropped image of the visible selected area by default, alongside bounded text, checkbox state, and computed styles. Disable **Include selected area image** in the bubble for text-only review. Form controls, editable areas, embedded frames, and detectable shadow/custom components are masked before the crop is sent to local Ollama. The bubble previews the captured image. Screenshots are cropped and redacted in the extension worker, resized to a maximum side of 1,280 pixels, and kept in page memory. Automatic scanning remains text-and-style only. Nearby text provides limited context. The selected text excerpt is limited to 500 characters. Image capture covers only the visible portion of the element; offscreen content requires scrolling and selecting again. The model can review imagery, text within images, and visual layout, but cannot verify image authenticity, facts, or interaction history.

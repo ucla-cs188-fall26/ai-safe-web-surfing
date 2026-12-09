@@ -74,6 +74,24 @@ describe('Cookie Auto-Decline Feature Tests', () => {
     assert.ok(contentJs.includes('usercentricsRoot'), 'content.js must support shadow DOM CMPs like usercentrics');
   });
 
+  test('content.js switches off consent toggles and searches shadow DOM banners', () => {
+    assert.ok(contentJs.includes('async function switchOffConsentToggles'), 'Must switch off preference-center toggles');
+    assert.ok(contentJs.includes('function getSearchRoots'), 'Must search open shadow roots for banners');
+    assert.ok(contentJs.includes("'#cmpbox'"), 'Must detect consentmanager banners');
+    // Regression: click() followed by a synthetic click event fired two clicks, undoing toggles.
+    const clickHelper = contentJs.match(/function triggerClick\(el\) \{[\s\S]*?\n  \}/)[0];
+    assert.ok(!clickHelper.includes("new MouseEvent('click'"), 'triggerClick must dispatch a single click');
+  });
+
+  test('manifest.json runs the CMP API bridge in the page main world', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.json'), 'utf-8'));
+    const bridge = manifest.content_scripts.find((cs) => (cs.js || []).includes('cookie-cmp-api.js'));
+    assert.ok(bridge, 'cookie-cmp-api.js must be registered as a content script');
+    assert.strictEqual(bridge.world, 'MAIN', 'cookie-cmp-api.js must run in the MAIN world to call CMP APIs');
+    const bridgeJs = fs.readFileSync(path.join(rootDir, 'cookie-cmp-api.js'), 'utf-8');
+    assert.ok(bridgeJs.includes('lastButtonEvent'), 'Must not override a choice the user already made');
+  });
+
   test('manifest.json runs content script in all frames for iframe-based CMPs', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.json'), 'utf-8'));
     const cs = manifest.content_scripts[0];

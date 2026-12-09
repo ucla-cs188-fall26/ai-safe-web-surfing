@@ -41,4 +41,14 @@ describe('Cosmetic Filtering & Selector Integrity Tests', () => {
       assert.strictEqual(openBrackets, closeBrackets, `Unbalanced brackets in selector: ${sel}`);
     });
   });
+
+  // Regression: BuzzFeed-style capitalized ".Ad" containers and GPT "div-gpt-ad-*" slots were not hidden.
+  test('capitalized ad classes and GPT slot containers are targeted', () => {
+    const css = fs.readFileSync(cssPath, 'utf-8');
+    const js = fs.readFileSync(jsPath, 'utf-8');
+    for (const selector of ['[class~="ad" i]', '[id^="div-gpt-ad"]']) {
+      assert.ok(css.includes(selector), `content.css must include ${selector}`);
+      assert.ok(js.includes(`'${selector}'`), `content.js AD_SELECTORS must include ${selector}`);
+    }
+  });
 });

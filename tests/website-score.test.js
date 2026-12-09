@@ -39,7 +39,7 @@ test('unsupported URLs, incomplete scans, and mismatched navigation are unavaila
 test('ad counts and protection preferences never affect the score', () => {
   const url = 'https://example.com/';
   assert.equal(scoreWebsite(url, scan(url, {
-    networkBlocked: 500, cosmeticBlocked: 100, isEnabled: false, isWhitelisted: true
+    networkBlocked: 500, cosmeticBlocked: 100, isEnabled: false
   })).score, 100);
 });
 

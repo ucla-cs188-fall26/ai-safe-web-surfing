@@ -19,8 +19,8 @@ test('AI runs while labels are hidden and returns grounded findings',async()=>{
  const result=await analyzer.analyze({elements:[{...e,value:'secret-form-value'}]},sender);
  assert.equal(calls(),1);assert.equal(result.findings.length,1);assert.equal(result.rejected,0);
 });
-test('analysis switch, master switch, and allowlist prevent inference',async()=>{
- for(const settings of [{automaticAIAnalysis:false},{isEnabled:false},{whitelistedDomains:['example.org']}]){
+test('analysis switch and master switch prevent inference',async()=>{
+ for(const settings of [{automaticAIAnalysis:false},{isEnabled:false}]){
   const {analyzer,calls}=make({settings});assert.ok((await analyzer.analyze({elements:[e]},sender)).error);assert.equal(calls(),0);
  }
 });
@@ -77,8 +77,8 @@ test('manual selection permits explicit review with automatic analysis off and r
  assert.ok(body.format.required.includes('analysis'));
  assert.match(body.messages[0].content,/user deliberately selected/);
 });
-test('manual review still respects paused protection and the allowlist',async()=>{
- for(const settings of [{isEnabled:false},{whitelistedDomains:['example.org']}]){
+test('manual review still respects paused protection',async()=>{
+ for(const settings of [{isEnabled:false}]){
   const {analyzer,calls}=make({settings});
   assert.ok((await analyzer.analyze({elements:[e]},sender,true)).error);
   assert.equal(calls(),0);

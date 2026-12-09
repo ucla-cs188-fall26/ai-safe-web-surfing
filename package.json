@@ -14,7 +14,8 @@
     "capture": "node scripts/capture-dark-patterns.js",
     "analyze": "node scripts/analyze-dark-patterns.js",
     "report": "node scripts/report-dark-patterns.js",
-    "test:ai-browser": "node scripts/check-ai-labels.js"
+    "test:ai-browser": "node scripts/check-ai-labels.js",
+    "test:cookies-browser": "node scripts/check-cookie-decline.js"
   },
   "repository": {
     "type": "git",

@@ -1,8 +1,8 @@
 /* Capture in the extension worker; only a cropped, redacted image leaves this helper. */
 (() => {
   async function captureSelection(payload, sender, api = chrome, imaging = {}) {
-    const settings = await api.storage.local.get(['isEnabled','whitelistedDomains']);
-    if (settings.isEnabled === false || (settings.whitelistedDomains || []).includes(new URL(sender.url).hostname)) throw Error('Protection is paused for this page.');
+    const settings = await api.storage.local.get(['isEnabled']);
+    if (settings.isEnabled === false) throw Error('Protection is paused.');
     const tab = await api.tabs.get(sender.tab.id);
     const active = await api.tabs.query({active:true,windowId:tab.windowId});
     if (!tab.active || active[0]?.id !== tab.id || tab.url !== sender.url) throw Error('Keep the selected tab active while capturing.');
