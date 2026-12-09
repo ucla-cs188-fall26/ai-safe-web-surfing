@@ -13,14 +13,6 @@
 </head>
 <body>
 
-<!--
-  HOW TO FILL THIS IN
-  Every dashed box marked "TO ADD" is a slot for your team's own material.
-  Search this file for "TODO" to find them all. Replace the whole
-  <div class="slot">…</div> with the real content (examples are given next to each one).
-  Put images in docs/assets/sketches, docs/assets/prototypes and docs/assets/testing.
--->
-
 <nav class="topnav">
   <a class="brand" href="#top"><img src="assets/img/logo.svg" alt="" width="26" height="26"> ShieldBlock</a>
   <div class="links">
@@ -156,17 +148,10 @@
   <p class="num">03</p>
   <h2>Sketches &amp; storyboards</h2>
   <p class="intro">Early ideas on paper before any code.</p>
-  <!-- TODO: Replace each slot with <figure><img src="assets/sketches/FILE.jpg" alt="..."><figcaption>...</figcaption></figure> -->
-  <div class="gallery">
-    <figure class="slot-img"><span>Sketch photo / scan</span><figcaption>TODO: caption</figcaption></figure>
-    <figure class="slot-img"><span>Sketch photo / scan</span><figcaption>TODO: caption</figcaption></figure>
-    <figure class="slot-img"><span>Sketch photo / scan</span><figcaption>TODO: caption</figcaption></figure>
-  </div>
   <figure class="storyboard">
     <img src="assets/sketches/storyboard-cookies.jpg" alt="Eight-panel storyboard: a student is researching on her laptop when a cookie banner covers the page. The Accept button is big; Manage Preferences is smaller. She opens Manage Preferences and finds a long list of pre-checked toggles, gets frustrated, goes back and clicks Accept, returns to her research, and is left wondering whether her activity is being shared.">
     <figcaption><b>Storyboard: the cookie banner.</b> A student is researching when a cookie banner blocks the page. Rejecting tracking means opening <i>Manage Preferences</i> and unchecking a long list of pre-checked boxes, while <i>Accept</i> is one big click. Frustrated, she gives in and accepts, then goes back to work wondering whether her activity is now being shared. This is the problem behind ShieldBlock's <b>Auto-Decline Cookies</b> and its pre-checked consent detection.</figcaption>
   </figure>
-  <!-- TODO (optional): add more storyboards here, same <figure class="storyboard"> markup. -->
 </section>
 
 <!-- 4. PARALLEL PROTOTYPES -->
@@ -305,7 +290,6 @@
       <figcaption><b>On-page AI panel.</b> Shown here without Ollama running, so it explains the problem and offers <i>Retry</i>. It also has <i>Analyze more of this page</i> and the opt-in <i>Broader review</i>.</figcaption>
     </figure>
   </div>
-  <!-- TODO (optional): add a screenshot of AI labels on the Northstar or Daily Signal walkthrough page, with Ollama running. -->
   <div class="features">
     <div><b>Blocking</b><span>Ads and trackers blocked with Chrome's declarative rules, plus hiding ad elements on the page</span></div>
     <div><b>Cookies</b><span>Tries to reject optional consent automatically</span></div>
@@ -353,31 +337,30 @@
         <li>Do they understand the feedback <i>and its uncertainty</i>?</li>
       </ul>
       <p class="small">For each step we recorded the expected action, what the participant actually did or said, any help given, and a suggested change. Difficulties were written down before any hint was given.</p>
-      <div class="slot"><b>TODO:</b> Number of participants, who they were, and session dates.</div>
     </div>
   </div>
 
   <h3 class="sub">Findings</h3>
-  <!-- TODO: one row per finding. Severity: high / medium / low. -->
   <div class="table-wrap">
   <table class="findings">
     <thead><tr><th>Finding</th><th>Evidence</th><th>Severity</th><th>What we'd change</th></tr></thead>
     <tbody>
-      <tr class="slot-row"><td>TODO: e.g. "Most participants didn't find <i>Select for AI analysis</i> on their own"</td><td>TODO: count + quote ("P3: …")</td><td><span class="sev">—</span></td><td>TODO</td></tr>
-      <tr class="slot-row"><td>TODO</td><td>TODO</td><td><span class="sev">—</span></td><td>TODO</td></tr>
-      <tr class="slot-row"><td>TODO</td><td>TODO</td><td><span class="sev">—</span></td><td>TODO</td></tr>
+      <tr><td><b>The AI features were confusing to use.</b></td><td>Participants found the AI features confusing to use.</td><td><span class="sev high">High</span></td><td>A short first-run guide to the AI features, and plainer wording on the labels and the on-page panel.</td></tr>
+      <tr><td><b>Installing the AI was confusing.</b></td><td>AI setup happens outside the extension and takes several steps: installing Ollama, downloading a multi-GB model, setting <code>OLLAMA_ORIGINS</code> to the extension's ID, and fully restarting Ollama. Missing any step breaks the AI with little explanation.</td><td><span class="sev high">High</span></td><td>An in-extension setup guide that checks each step and says exactly what to fix.</td></tr>
+      <tr><td><b>Users trusted ShieldBlock to block cookies and ads, and to report whether a site is safe.</b></td><td>Participants trusted ShieldBlock's cookie and ad blocking and its safety report. That's encouraging for the core features, but the safety score only checks the connection and forms, so trust can go beyond what it actually checks.</td><td><span class="sev medium">Medium</span></td><td>Keep the trust, and make the limits easy to see: show what the safety score checked and what it didn't.</td></tr>
     </tbody>
   </table>
   </div>
 
   <h3 class="sub">What we'd change next</h3>
   <div class="next">
-    <div class="slot"><b>TODO:</b> Prioritized changes based on the findings above. Changes the design goals already point to:</div>
-    <ul>
-      <li>An in-extension setup wizard that detects Ollama and configures the extension's origin for you (Goal 5).</li>
-      <li>Show results faster by scanning the visible viewport and form/checkout areas first (Goal 1).</li>
-      <li>Make "no findings" clearly different from "not analyzed yet" (Goal 3).</li>
-    </ul>
+    <p>In priority order, based on the findings above:</p>
+    <ol>
+      <li><b>Make the AI easy to install.</b> An in-extension setup wizard that detects Ollama, checks the model is downloaded, and configures the extension's origin for you (Goal 5).</li>
+      <li><b>Make the AI easy to use.</b> A first-run guide that shows what <i>Select for AI analysis</i> and the labels do, with plainer wording in the AI panel (Goal 1).</li>
+      <li><b>Keep trust matched to what ShieldBlock checks.</b> Show what the safety score covers and what it doesn't, and make "no findings" clearly different from "not analyzed yet" (Goal 3).</li>
+      <li><b>Show AI results faster</b> by scanning the visible part of the page and form or checkout areas first (Goal 1).</li>
+    </ol>
   </div>
 </section>
 

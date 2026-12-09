@@ -122,7 +122,7 @@ figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
 .findings td { padding: 14px 16px; border-top: 1px solid var(--line); vertical-align: top; }
 .sev { font: 600 12px var(--mono); }
 .sev.high { color: var(--red); } .sev.medium { color: var(--amber); } .sev.low { color: var(--green-dark); }
-.next ul li { margin-bottom: 8px; }
+.next ul li, .next ol li { margin-bottom: 8px; }
 
 .foot { padding: 40px 0; border-top: 1px solid var(--line); }
 .foot p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
