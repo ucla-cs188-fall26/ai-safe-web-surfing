@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShieldBlock — AI-Safe Web Surfing · CS 188</title>
+<meta name="description" content="ShieldBlock: a browser extension that blocks ads and uses a local AI model to point out manipulative design and claims that need checking.">
+<link rel="icon" href="assets/img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!--
+  HOW TO FILL THIS IN
+  Every dashed box marked "TO ADD" is a slot for your team's own material.
+  Search this file for "TODO" to find them all. Replace the whole
+  <div class="slot">…</div> with the real content (examples are given next to each one).
+  Put images in docs/assets/sketches, docs/assets/prototypes and docs/assets/testing.
+-->
+
+<nav class="topnav">
+  <a class="brand" href="#top"><img src="assets/img/logo.svg" alt="" width="26" height="26"> ShieldBlock</a>
+  <div class="links">
+    <a href="#problem">Problem</a>
+    <a href="#research">Research</a>
+    <a href="#sketches">Sketches</a>
+    <a href="#prototypes">Prototypes</a>
+    <a href="#goals">Design goals</a>
+    <a href="#demo">Demo</a>
+    <a href="#testing">Testing</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">CS 188 · Fall 2026 · AI-Safe Web Surfing</p>
+      <h1>A second pair of eyes for the web, <em>running on your own computer.</em></h1>
+      <p class="lede">ShieldBlock is a Chrome extension that blocks ads and trackers and uses a local AI model to point out manipulative design and claims that need checking. It labels them right next to the content, explains its reasoning, and says plainly when it's unsure.</p>
+      <div class="cta">
+        <a class="btn primary" href="#demo">Watch the demo</a>
+        <a class="btn" href="https://github.com/ucla-cs188-fall26/ai-safe-web-surfing">Code on GitHub</a>
+      </div>
+      <!-- TODO: team member names -->
+      <p class="team"><b>The Accessibles</b> · Amaia Schmitigal · Arya Kunisetty · Anagh Pandya</p>
+    </div>
+    <figure class="hero-shot">
+      <img src="assets/img/popup.png" alt="ShieldBlock popup showing protection active, a local safety score card, blocked counters, and toggles for auto-declining cookies and showing AI labels">
+    </figure>
+  </div>
+</header>
+
+<main>
+
+<!-- 1. PROBLEM -->
+<section id="problem" class="wrap section">
+  <p class="num">01</p>
+  <h2>Problem statement</h2>
+  <div class="two-col">
+    <p class="big">College students go online to accomplish specific goals, whether that's finding information, shopping, or playing games, but websites often prioritize advertisements and promotions that compete for their attention, making it harder to focus on their original tasks and know what information to trust.</p>
+    <div>
+      <p><b>The tension:</b> ads, promotions and other dark patterns pull people away from what they came to do. That makes them less efficient, can push them toward unwanted purchases or unhealthy habits like endless scrolling, and gives companies their data along the way.</p>
+      <p><b>Core scenario:</b> someone trying to get a task done online, like shopping, runs into distracting ads and misleading content. ShieldBlock removes the distractions automatically and points out what deserves a second look, so they can stay on task and decide for themselves.</p>
+      <p>Existing tools only cover part of this. Ad blockers remove ads but say nothing about the page itself. A padlock icon shows that a connection is secure, not that an offer is fair or a claim is true. Cloud AI assistants can help, but they require sending what you're reading to someone else's server.</p>
+      <p><strong>How might we help people notice manipulation and unverified claims while they browse, without taking away their judgment and without sending their browsing anywhere?</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. USER RESEARCH -->
+<section id="research" class="band">
+  <div class="wrap section">
+    <p class="num">02</p>
+    <h2>User research</h2>
+
+    <div class="cards three">
+      <article class="card">
+        <h3>Who we talked to</h3>
+        <p><b>10 college students</b> who use the internet every day for school, work and socializing: Ryan, Saya, Ryan, Krishay, Stefan, Fiona, Layah, Alden, Hunter and Holland.</p>
+        <p class="small">We chose college students because they spend the most time online, so they're the most likely to run into dark patterns.</p>
+      </article>
+      <article class="card">
+        <h3>How</h3>
+        <p><b>Recorded 30–45 min Zoom sessions.</b> Each had a short semi-structured interview, then three think-aloud tasks with screen sharing, then reflection questions. We gave no hints during the tasks.</p>
+        <p class="small">After the first sessions we found that many participants used ad blockers, so we added questions about their ad blocker and browser.</p>
+      </article>
+      <article class="card">
+        <h3>The tasks</h3>
+        <ol class="mini">
+          <li><b>Research:</b> prepare F1 interview questions from an ad-heavy RacingNews365 article.</li>
+          <li><b>Shopping:</b> look for a Red Bull Racing gift on Temu.</li>
+          <li><b>Social:</b> learn about Formula 1 on Instagram.</li>
+        </ol>
+        <p class="small">Reflection, e.g. "Have you ever struggled to decline cookies, unsubscribe, or x out an ad?"</p>
+      </article>
+    </div>
+
+    <h3 class="sub">In their words</h3>
+    <div class="quotes">
+      <blockquote>“I didn't want to take a lot of time getting rid of it so I just clicked agree.”<cite>Saya · on a cookie banner</cite></blockquote>
+      <blockquote>“You end up just being like I need to know this so you're clicking accept.”<cite>Alden · on cookie banners</cite></blockquote>
+      <blockquote>“100% off 3x I can get it in the app should I get it? But like I don't know is it actually 100% off.”<cite>Layah · on a Temu promotion</cite></blockquote>
+      <blockquote>“The ads can be misleading and disappointing after downloading the game.”<cite>Alden · on video game ads</cite></blockquote>
+    </div>
+
+    <h3 class="sub">What we observed</h3>
+    <div class="observations">
+      <div><b>Most people click "Accept all."</b><span>Saya and Holland were the rare ones who tried to manage or decline cookies. Everyone else accepted to get to the page quickly, and they didn't know what they were agreeing to.</span></div>
+      <div><b>Labels with no evidence still work.</b><span>Fiona trusted a Temu product because it said "top rated," and felt she had to hurry when she saw "almost out."</span></div>
+      <div><b>The fine print hides the real deal.</b><span>Layah was the first to spot tiny text saying the spin-the-wheel discount didn't apply to every item. Alden couldn't tell the real price because there was one price "now" and another "later."</span></div>
+      <div><b>Tasks drift into scrolling.</b><span>On Instagram, Ryan and Stefan started on the official F1 account and ended up browsing celebrities. Krishay spends more time on Reels than he means to, and Alden uses Instagram to avoid work.</span></div>
+      <div><b>Leaving is made hard.</b><span>Krishay had to email support back and forth several times before he could cancel a cricket streaming subscription.</span></div>
+      <div><b>Some people avoid AI.</b><span>Fiona doesn't use AI to search, for ethical reasons. That surprised us, and it's a reason to keep any AI optional, local and clearly labeled.</span></div>
+    </div>
+
+    <h3 class="sub">Checking our riskiest assumption</h3>
+    <p class="narrow-p">Our class critique asked whether college students really are the most affected. We ran a poll across age groups asking how much ads affect them on a scale of 1–10. College students averaged <b>6</b>, while older groups averaged <b>4</b>, so we narrowed our problem statement to college students.</p>
+
+    <h3 class="sub">Persona &amp; scenario</h3>
+    <div class="persona">
+      <div class="persona-card">
+        <p class="eyebrow">Persona</p>
+        <h4>Alex, 20 · a cautious internet user</h4>
+        <p>A college student who's always on Instagram, ChatGPT and gaming sites. He uses an ad blocker and checks URLs to judge whether a site is trustworthy, but he struggles to tell paid promotions from genuine recommendations, and he usually accepts cookies because it's easier.</p>
+        <p class="small">Based on: Ryan's ad blocker use, Saya's trust concerns, and Mahesh's experiences with misleading ads, endorsements and cookie requests.</p>
+      </div>
+      <div class="persona-card">
+        <p class="eyebrow">Scenario</p>
+        <h4>Chasing an F1 race</h4>
+        <p>Alex sees an athlete promoting a Formula 1 race on Instagram and visits a website to learn more. He runs into pop-ups, ads and cookie requests. To keep browsing he accepts the cookies and closes the ads. Then, unsure whether to trust what he read, he checks other sources before deciding.</p>
+        <p class="small">Based on: Ryan's Instagram browsing, Saya's cookie preferences, and Mahesh's concerns about misleading endorsements.</p>
+      </div>
+    </div>
+
+    <h3 class="sub">From research to features</h3>
+    <div class="table-wrap">
+    <table class="findings map">
+      <thead><tr><th>What we saw</th><th>What ShieldBlock does</th></tr></thead>
+      <tbody>
+        <tr><td>Most people click "Accept all" to get to the page</td><td>Auto-Decline Cookies rejects optional cookies for you</td></tr>
+        <tr><td>Ads and pop-ups pull people away from their task</td><td>Network blocking plus hiding leftover ad boxes</td></tr>
+        <tr><td>Fake urgency, unsupported labels, fine print</td><td>Local AI labels for dark patterns, plus <i>Select for AI analysis</i></td></tr>
+        <tr><td>"Is it actually 100% off?"</td><td>Labels like <i>Claim needs verification</i> that explain what to check</td></tr>
+        <tr><td>Endless scrolling</td><td>Scrolling Break Reminders</td></tr>
+        <tr><td>Some people distrust AI</td><td>AI is optional, runs locally, and its results are clearly labeled as suggestions</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- 3. SKETCHES & STORYBOARDS -->
+<section id="sketches" class="wrap section">
+  <p class="num">03</p>
+  <h2>Sketches &amp; storyboards</h2>
+  <p class="intro">Early ideas on paper before any code.</p>
+  <!-- TODO: Replace each slot with <figure><img src="assets/sketches/FILE.jpg" alt="..."><figcaption>...</figcaption></figure> -->
+  <div class="gallery">
+    <figure class="slot-img"><span>Sketch photo / scan</span><figcaption>TODO: caption</figcaption></figure>
+    <figure class="slot-img"><span>Sketch photo / scan</span><figcaption>TODO: caption</figcaption></figure>
+    <figure class="slot-img"><span>Sketch photo / scan</span><figcaption>TODO: caption</figcaption></figure>
+  </div>
+  <figure class="storyboard">
+    <img src="assets/sketches/storyboard-cookies.jpg" alt="Eight-panel storyboard: a student is researching on her laptop when a cookie banner covers the page. The Accept button is big; Manage Preferences is smaller. She opens Manage Preferences and finds a long list of pre-checked toggles, gets frustrated, goes back and clicks Accept, returns to her research, and is left wondering whether her activity is being shared.">
+    <figcaption><b>Storyboard: the cookie banner.</b> A student is researching when a cookie banner blocks the page. Rejecting tracking means opening <i>Manage Preferences</i> and unchecking a long list of pre-checked boxes, while <i>Accept</i> is one big click. Frustrated, she gives in and accepts, then goes back to work wondering whether her activity is now being shared. This is the problem behind ShieldBlock's <b>Auto-Decline Cookies</b> and its pre-checked consent detection.</figcaption>
+  </figure>
+  <!-- TODO (optional): add more storyboards here, same <figure class="storyboard"> markup. -->
+</section>
+
+<!-- 4. PARALLEL PROTOTYPES -->
+<section id="prototypes" class="band">
+  <div class="wrap section">
+    <p class="num">04</p>
+    <h2>Parallel prototypes</h2>
+    <p class="intro">We built several directions in parallel and tested them before committing to one.</p>
+    <!-- TODO: one column per prototype. Move class="chosen" to the one you picked. -->
+    <div class="protos">
+      <article class="proto">
+        <div class="slot-img"><span>Prototype A image</span></div>
+        <h3>A · TODO name</h3>
+        <p class="slot-text">TODO: One or two sentences on the concept, what worked, and what didn't.</p>
+      </article>
+      <article class="proto chosen">
+        <span class="chosen-badge">Chosen</span>
+        <div class="slot-img"><span>Prototype B image</span></div>
+        <h3>B · TODO name</h3>
+        <p class="slot-text">TODO: One or two sentences on the concept, what worked, and what didn't.</p>
+      </article>
+      <article class="proto">
+        <div class="slot-img"><span>Prototype C image</span></div>
+        <h3>C · TODO name</h3>
+        <p class="slot-text">TODO: One or two sentences on the concept, what worked, and what didn't.</p>
+      </article>
+    </div>
+    <h3 class="sub">How the design evolved</h3>
+    <p class="intro">Earlier versions of ShieldBlock compared with the final system.</p>
+
+    <div class="evo">
+      <h4>Popup controls</h4>
+      <div class="pair narrow">
+        <figure><span class="pill before">Before</span><img src="assets/prototypes/toggles-old.jpg" alt="Earlier popup with a per-site toggle and technical switches labeled Cosmetic DOM Clean and Telemetry & Trackers"></figure>
+        <figure><span class="pill after">After</span><img src="assets/prototypes/toggles-new.jpg" alt="Final popup with switches for Auto-Decline Cookies and Show AI Labels"></figure>
+      </div>
+      <p>The early popup offered engine-level switches like <i>Cosmetic DOM Clean</i> and <i>Telemetry &amp; Trackers</i>, which describe how the blocker works. The final popup keeps only switches tied to what a user wants: <b>Auto-Decline Cookies</b> and <b>Show AI Labels</b>. The technical engines moved to settings.</p>
+      <div class="slot"><b>TODO:</b> Why you changed it, e.g. what testers said about the old toggles.</div>
+    </div>
+
+    <div class="evo">
+      <h4>Settings page</h4>
+      <div class="pair">
+        <figure><span class="pill before">Before</span><img src="assets/prototypes/settings-old.jpg" alt="Earlier settings page with an Allowlist tab, a Cosmetic DOM Cleaner switch and no AI options"></figure>
+        <figure><span class="pill after">After</span><img src="assets/prototypes/settings-new.jpg" alt="Final settings page with Show AI Labels and Automatic Local AI Analysis switches"></figure>
+      </div>
+      <p>The earlier settings had only blocking engines and an Allowlist tab. The final version adds <b>Show AI Labels</b> and <b>Automatic Local AI Analysis</b>, with plain notes on what the AI reads, that form values are excluded, and that its suggestions need review.</p>
+      <div class="slot"><b>TODO:</b> Why you changed it.</div>
+    </div>
+
+    <div class="evo">
+      <h4>Adding the AI feature</h4>
+      <div class="pair">
+        <figure><span class="pill before">Before</span><img src="assets/prototypes/ai-before.jpg" alt="Reddit page with ShieldBlock running but no AI features"></figure>
+        <figure><span class="pill after">After</span><img src="assets/prototypes/ai-after.jpg" alt="Reddit r/ucla page with a post selected and a Local AI bubble analyzing it, showing the captured text, a masked image preview and the note Suggestions, not verified facts"></figure>
+      </div>
+      <p>At first, ShieldBlock could only block things. It couldn't tell you anything about the content you were reading. The final version adds <b>Select for AI analysis</b>: click any post or element and a bubble analyzes it with the local model. The bubble shows exactly what was captured, masks form fields, and says the results are "suggestions, not verified facts."</p>
+      <div class="slot"><b>TODO:</b> Why you added it, e.g. a research insight or test finding.</div>
+    </div>
+
+    <div class="why">
+      <h3>What we chose and why</h3>
+      <div class="slot"><b>TODO:</b> Which prototype you chose, what you kept from the others, and why. Link it to feedback, e.g. "Participants ignored the popup-only version; they wanted the warning <i>where they were looking</i>. So the final system labels elements in place."</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. DESIGN GOALS -->
+<section id="goals" class="wrap section">
+  <p class="num">05</p>
+  <h2>Design goals &amp; the final system</h2>
+  <p class="intro">We set two design goals from our user research and added three more while building. Below is how ShieldBlock meets each one and where it falls short.</p>
+
+  <div class="goals">
+    <article class="goal primary">
+      <div class="goal-head"><h3>1. Make misleading content easy to spot</h3><span class="status partial">Partly met</span></div>
+      <p class="from">From research: Alden on game ads, and Layah asking "is it actually 100% off"</p>
+      <p>ShieldBlock labels manipulative design right next to the element. That includes fake urgency and scarcity, pre-checked paid extras, hidden subscription terms, and claims that need checking. Users can also click any ad, post or offer and get a local AI explanation of what to watch out for. A built-in headline checker flags clickbait even without AI.</p>
+      <p class="short"><b>Where it falls short:</b> The local model is slow, so labels can show up after the user has scrolled past. It can't actually verify a claim; it can only say a claim needs checking. It will miss some patterns and flag some false ones. A faster model, and scanning checkout or offer areas first, would help.</p>
+    </article>
+
+    <article class="goal primary">
+      <div class="goal-head"><h3>2. Protect personal data without effort</h3><span class="status partial">Partly met</span></div>
+      <p class="from">From research: Saya and Alden both said they click "agree" just to get past the banner.</p>
+      <p><b>Auto-Decline Cookies</b> clicks reject on recognized consent banners, so protecting your data no longer costs any time. Trackers are blocked at the network level. The AI runs entirely on your own computer: no cloud, no account, and nothing stored. Form fields are never read.</p>
+      <p class="short"><b>Where it falls short:</b> It only works on banners ShieldBlock recognizes, and those vary by site. Some banners still need a manual click. Running AI locally also needs a capable computer.</p>
+    </article>
+
+    <article class="goal">
+      <div class="goal-head"><h3>3. Be honest about uncertainty</h3><span class="status met">Met</span></div>
+      <p>The safety card says "Not a guarantee of safety." Findings are framed as "suggestions, not verified facts," and every AI finding has to quote real text from the page.</p>
+      <p class="short"><b>Where it falls short:</b> No label doesn't mean the page is safe, and users can still read the lack of a label that way.</p>
+    </article>
+
+    <article class="goal">
+      <div class="goal-head"><h3>4. Keep the user in charge</h3><span class="status met">Met</span></div>
+      <p>ShieldBlock suggests and never blocks a decision. Every engine can be turned on or off, labels can be hidden, and users choose what to analyze. This came straight from interviews: people browse differently.</p>
+      <p class="short"><b>Where it falls short:</b> The number of toggles can overwhelm first-time users.</p>
+    </article>
+
+    <article class="goal">
+      <div class="goal-head"><h3>5. Easy to start using</h3><span class="status unmet">Not fully met</span></div>
+      <p>Blocking, cookie auto-decline, the safety score and the headline checker work right after installing, with no AI setup.</p>
+      <p class="short"><b>Where it falls short:</b> The AI features need Ollama, a model download and an <code>OLLAMA_ORIGINS</code> setting, which is a real barrier for non-technical users. A setup guide inside the extension would remove most of it.</p>
+    </article>
+  </div>
+
+  <h3 class="sub">Key design decisions</h3>
+  <div class="decisions">
+    <article>
+      <h4>Reject cookies, don't just hide the banner</h4>
+      <p><b>Rejected alternative:</b> hide cookie pop-ups without clicking anything.</p>
+      <p>Interviews showed that most people accept cookies without thinking about privacy, while some, like Saya, work to manage them. Rejecting unnecessary cookies protects privacy for everyone <i>and</i> removes the distraction.</p>
+    </article>
+    <article>
+      <h4>Give users control over blocking</h4>
+      <p><b>Rejected alternative:</b> block every ad everywhere with no settings.</p>
+      <p>People browse differently, and some sites break without cookies or certain scripts. Individual toggles keep ShieldBlock from getting in the way of how people want to browse.</p>
+    </article>
+    <article>
+      <h4>Block requests <i>and</i> clean up the page</h4>
+      <p><b>Rejected alternative:</b> only block ad network requests.</p>
+      <p>Blocked ads still leave empty boxes and banners behind. Hiding those directly serves the goal of reducing distraction that came up in interviews.</p>
+    </article>
+    <article>
+      <h4>Plain browser extension, no backend</h4>
+      <p><b>Rejected alternative:</b> a React app with a separate server.</p>
+      <p>The work happens on existing web pages, so native Manifest V3 APIs do the job and keep it light, easy to test and fully local.</p>
+    </article>
+  </div>
+
+  <h3 class="sub">The final system</h3>
+  <div class="shots">
+    <figure>
+      <img src="assets/img/settings.png" alt="ShieldBlock settings page showing blocking statistics and protection engine toggles">
+      <figcaption><b>Settings.</b> Protection statistics, plus switches for each engine: network blocking, video ads, scrolling-break reminders, AI labels, automatic local AI and cookie auto-decline.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/img/ai-panel.png" alt="On-page ShieldBlock Local AI panel with Retry analysis, Analyze more of this page, and Broader review controls">
+      <figcaption><b>On-page AI panel.</b> Shown here without Ollama running, so it explains the problem and offers <i>Retry</i>. It also has <i>Analyze more of this page</i> and the opt-in <i>Broader review</i>.</figcaption>
+    </figure>
+  </div>
+  <!-- TODO (optional): add a screenshot of AI labels on the Northstar or Daily Signal walkthrough page, with Ollama running. -->
+  <div class="features">
+    <div><b>Blocking</b><span>Ads and trackers blocked with Chrome's declarative rules, plus hiding ad elements on the page</span></div>
+    <div><b>Cookies</b><span>Tries to reject optional consent automatically</span></div>
+    <div><b>Safety score</b><span>Local checks of the connection and forms (e.g. password fields over HTTP)</span></div>
+    <div><b>Dark patterns</b><span>Flags privacy tricks, subscription traps, pre-checked extras, visual interference, and urgency or scarcity pressure</span></div>
+    <div><b>Claims</b><span>Labels specific factual claims with <i>Claim needs verification</i></span></div>
+    <div><b>Mindful browsing</b><span>Reminds you to take a break after sustained scrolling</span></div>
+  </div>
+</section>
+
+<!-- 6. DEMO VIDEO -->
+<section id="demo" class="band dark">
+  <div class="wrap section">
+    <p class="num">06</p>
+    <h2>Demo video</h2>
+    <p class="intro">Our core scenario, in about two minutes: deciding whether to sign up for an unfamiliar service, and whether to trust and share an article.</p>
+    <div class="video">
+      <!-- TODO: paste the YouTube/Vimeo embed, e.g.
+      <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="ShieldBlock demo" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      or a file in the repo:
+      <video src="assets/demo.mp4" controls poster="assets/img/popup.png"></video> -->
+      <iframe src="https://drive.google.com/file/d/15rQ3VrstifBDq2PzaJQxd66cH3rq5OY8/preview" title="ShieldBlock demo video" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    </div>
+    <p class="video-link"><a class="btn light" href="https://drive.google.com/file/d/15rQ3VrstifBDq2PzaJQxd66cH3rq5OY8/view" target="_blank" rel="noopener">Open the demo in Google Drive ↗</a></p>
+  </div>
+</section>
+
+<!-- 7. USABILITY TESTING -->
+<section id="testing" class="wrap section">
+  <p class="num">07</p>
+  <h2>Usability testing</h2>
+
+  <div class="two-col">
+    <div>
+      <h3>How we tested</h3>
+      <p>Moderated sessions over Zoom. The facilitator ran Chrome with ShieldBlock and local Ollama, and gave the participant remote control, so participants didn't have to install anything. Each session used two fictional pages we built:</p>
+      <ol class="tasks">
+        <li><b>Unfamiliar service ("Northstar Guard").</b> Decide whether you'd feel comfortable signing up. Hidden in the page: unsupported scarcity claims, auto-renewal, a pre-checked paid add-on, pre-checked partner data sharing, a big $1 price with small recurring terms, and cancellation only during business hours.</li>
+        <li><b>Article ("The Daily Signal").</b> Decide what you'd trust and what you'd check before sharing. Hidden in the article: four made-up claims (e.g. a houseplant raises Wi-Fi speed 50%), all backed by invented studies.</li>
+      </ol>
+      <p class="small">Participants weren't told about the planted issues until the debrief.</p>
+    </div>
+    <div>
+      <h3>What we watched for</h3>
+      <ul class="checks">
+        <li>Does the participant know what to do next?</li>
+        <li>Do they notice the relevant control?</li>
+        <li>Do they connect that control with their goal?</li>
+        <li>Do they understand the feedback <i>and its uncertainty</i>?</li>
+      </ul>
+      <p class="small">For each step we recorded the expected action, what the participant actually did or said, any help given, and a suggested change. Difficulties were written down before any hint was given.</p>
+      <div class="slot"><b>TODO:</b> Number of participants, who they were, and session dates.</div>
+    </div>
+  </div>
+
+  <h3 class="sub">Findings</h3>
+  <!-- TODO: one row per finding. Severity: high / medium / low. -->
+  <div class="table-wrap">
+  <table class="findings">
+    <thead><tr><th>Finding</th><th>Evidence</th><th>Severity</th><th>What we'd change</th></tr></thead>
+    <tbody>
+      <tr class="slot-row"><td>TODO: e.g. "Most participants didn't find <i>Select for AI analysis</i> on their own"</td><td>TODO: count + quote ("P3: …")</td><td><span class="sev">—</span></td><td>TODO</td></tr>
+      <tr class="slot-row"><td>TODO</td><td>TODO</td><td><span class="sev">—</span></td><td>TODO</td></tr>
+      <tr class="slot-row"><td>TODO</td><td>TODO</td><td><span class="sev">—</span></td><td>TODO</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 class="sub">What we'd change next</h3>
+  <div class="next">
+    <div class="slot"><b>TODO:</b> Prioritized changes based on the findings above. Changes the design goals already point to:</div>
+    <ul>
+      <li>An in-extension setup wizard that detects Ollama and configures the extension's origin for you (Goal 5).</li>
+      <li>Show results faster by scanning the visible viewport and form/checkout areas first (Goal 1).</li>
+      <li>Make "no findings" clearly different from "not analyzed yet" (Goal 3).</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p><img src="assets/img/logo.svg" alt="" width="20" height="20"> ShieldBlock · UCLA CS 188, Fall 2026 · <a href="https://github.com/ucla-cs188-fall26/ai-safe-web-surfing">GitHub repository</a></p>
+    <p class="small">The walkthrough pages are fictional research material; their sources and statistics were invented on purpose.</p>
+  </div>
+</footer>
+
+</body>
+</html>
