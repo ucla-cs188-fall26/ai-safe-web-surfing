@@ -15,6 +15,13 @@ You can run ad blocking and basic safety checks **without Ollama, Node.js, or an
 | Open the bundled test page over HTTP | Python 3, or another local static web server |
 | Develop or run automated tests | Node.js 18+ and npm |
 
+**Setup at a glance:**
+
+1. [Download the extension](#1-download-the-extension) and keep the folder in a permanent place.
+2. [Load it in Chrome](#2-load-it-in-chrome) with **Load unpacked**.
+3. *Optional:* [set up local AI](#3-set-up-local-ai-optional): install Ollama, download the model, and allow your extension to connect.
+4. [Check that ad blocking works](#4-verify-ad-blocking).
+
 ### 1. Download the extension
 
 Download this repository using GitHub's **Code → Download ZIP**, then extract the ZIP. Alternatively, clone it:
@@ -24,7 +31,9 @@ git clone https://github.com/ucla-cs188-fall26/ai-safe-web-surfing.git
 cd ai-safe-web-surfing
 ```
 
-If a teammate sent you a packaged extension ZIP, extract that instead. Locate the extracted folder that directly contains `manifest.json`. Keep this folder on your computer; Chrome loads the extension from it. You do not need to run `npm install` or build anything to install the extension.
+If a teammate sent you a packaged extension ZIP, extract that instead. Locate the extracted folder that directly contains `manifest.json` (a GitHub ZIP extracts to a folder such as `ai-safe-web-surfing-main`). You do not need to run `npm install` or build anything to install the extension.
+
+**Put this folder somewhere permanent first**, such as your Documents folder rather than Downloads. Chrome runs the extension from this folder, so it must stay on your computer. Chrome also bases the extension's ID on the folder's location: if you later move or rename the folder, Chrome treats it as a new extension with a new ID, and you must redo the Ollama setup in step 3.
 
 ### 2. Load it in Chrome
 
@@ -35,7 +44,7 @@ If a teammate sent you a packaged extension ZIP, extract that instead. Locate th
 5. Open the puzzle-piece menu in the toolbar and pin ShieldBlock.
 6. Open or refresh a normal website. Click the ShieldBlock icon and make sure protection is on.
 
-**Expected result:** the popup opens and shows protection controls and page information. This confirms installation; it does not by itself prove that an ad request was blocked. Continue to step 4 to check blocking.
+**Expected result:** the popup opens and shows protection controls and page information. The gear icon at the top right of the popup opens ShieldBlock's settings page, which these instructions call **settings**. This confirms installation; it does not by itself prove that an ad request was blocked. Continue to step 4 to check blocking.
 
 The extension also targets other Chromium browsers, but the instructions here use Chrome. Firefox and mobile browsers are not covered.
 
@@ -57,15 +66,32 @@ The download can take time and needs several GB of disk space. Confirm `gemma3:4
 
 #### Allow your extension to connect
 
-In `chrome://extensions`, copy the **ID** shown on the ShieldBlock card. Replace `YOUR_EXTENSION_ID` below with that ID. Each teammate must use the ID from their own installation.
+Ollama refuses requests from browser extensions unless you tell it to trust yours, using the `OLLAMA_ORIGINS` setting. Follow the instructions for your operating system, then [check the connection](#check-the-connection).
+
+In `chrome://extensions`, copy the **ID** shown on the ShieldBlock card: a string of 32 letters. Replace `YOUR_EXTENSION_ID` below with that ID. Each teammate must use the ID from their own installation.
 
 **macOS — Ollama app:**
 
-```bash
-launchctl setenv OLLAMA_ORIGINS "chrome-extension://YOUR_EXTENSION_ID"
-```
+Ollama only reads `OLLAMA_ORIGINS` when it starts, so setting it does nothing until Ollama fully restarts.
 
-Fully quit Ollama from its menu-bar icon, then reopen the app. Closing its window alone may leave the server running.
+1. Set the variable:
+
+   ```bash
+   launchctl setenv OLLAMA_ORIGINS "chrome-extension://YOUR_EXTENSION_ID"
+   ```
+
+2. Quit Ollama completely: click the llama icon in the menu bar and choose **Quit Ollama**. Closing a window is not enough. The menu-bar app keeps running and restarts the server with its old settings, even if you stop the server process.
+3. Check that nothing is left running:
+
+   ```bash
+   pgrep -fl ollama
+   ```
+
+   This should print nothing. If it lists processes, the app did not quit. Stop the `Ollama.app/Contents/MacOS/Ollama` process (the app) first, using the number at the start of its line, for example `kill 12345`. Its `ollama serve` process then stops too. Run `pgrep -fl ollama` again until it prints nothing.
+4. Reopen Ollama from Applications, or run `open -a Ollama`.
+5. [Check the connection](#check-the-connection). If it reports `403`, Ollama is still running with its old settings: repeat steps 2–4.
+
+`launchctl setenv` is cleared when your Mac restarts. After each restart, run step 1 again, then restart Ollama (steps 2–5).
 
 **Windows — Ollama app:**
 
@@ -73,6 +99,7 @@ Fully quit Ollama from its menu-bar icon, then reopen the app. Closing its windo
 2. Search Windows for **Edit environment variables for your account**.
 3. Add or edit the user variable `OLLAMA_ORIGINS` with value `chrome-extension://YOUR_EXTENSION_ID`.
 4. Start Ollama again. Open a new PowerShell window if you need to run CLI commands.
+5. [Check the connection](#check-the-connection).
 
 **Linux — manually started server:**
 
@@ -82,7 +109,29 @@ If no Ollama server is already running, start one in a terminal and leave that t
 OLLAMA_ORIGINS="chrome-extension://YOUR_EXTENSION_ID" ollama serve
 ```
 
-If Ollama runs as a system service, configure `OLLAMA_ORIGINS` in the service environment and restart that service instead. See the [official Ollama environment and origins guide](https://docs.ollama.com/faq). Do not start a second server on the same port.
+If Ollama runs as a system service, configure `OLLAMA_ORIGINS` in the service environment and restart that service instead. See the [official Ollama environment and origins guide](https://docs.ollama.com/faq). Do not start a second server on the same port. Then [check the connection](#check-the-connection) from another terminal.
+
+#### Check the connection
+
+This sends Ollama the same kind of request the extension sends. Use your extension ID.
+
+macOS / Linux:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" -H "Origin: chrome-extension://YOUR_EXTENSION_ID" http://localhost:11434/api/tags
+```
+
+Windows (PowerShell; type `curl.exe`, not `curl`):
+
+```powershell
+curl.exe -s -o NUL -w "%{http_code}" -H "Origin: chrome-extension://YOUR_EXTENSION_ID" http://localhost:11434/api/tags
+```
+
+| Result | Meaning |
+| --- | --- |
+| `200` | Ollama accepts your extension. Continue to *Verify AI analysis*. |
+| `403` | Ollama is running without your extension ID. Check the ID, then fully restart Ollama as described for your operating system. |
+| `000` | Ollama is not running. Start it and try again. |
 
 #### Verify AI analysis
 
@@ -117,11 +166,23 @@ http://localhost:8000/test-ad-page.html
 
 The test page treats failed fetches as blocking, but network/DNS failures can also fail a fetch. Its success message alone is not proof: use the Network panel and on/off comparison. Configuration tests also do not prove live browser blocking. Coverage is limited to the bundled rules and selectors; some ads can remain visible.
 
+**Test on real websites.** Visit these sites for clear examples of ShieldBlock at work:
+
+- [BuzzFeed](https://www.buzzfeed.com/)
+- [H&M](https://www2.hm.com/)
+- [RacingNews365](https://racingnews365.com/)
+
+The number on the ShieldBlock toolbar icon, and **Blocked on Page** in the popup, count the ads and ad requests blocked on the current page. They start again from zero on each page load.
+
 Use Ctrl+C in the terminal to stop the test server when finished. Opening the test page as a `file://` URL is another option for non-AI checks, but requires **Allow access to file URLs** in the extension's Chrome Details page. AI features require ordinary HTTP(S) pages.
 
 ### 5. After updating the extension
 
-Keep the updated files in the installed folder, click the extension's **Reload** button in `chrome://extensions`, then refresh the webpages you want to analyze. Reloading the extension alone does not refresh existing page scripts. If the extension ID changes, update `OLLAMA_ORIGINS` and restart Ollama too.
+1. Put the new files in the **same folder** you loaded in step 2. If you cloned with git, run `git pull` in that folder. If you use ZIPs, replace the folder's contents with the new version. Do not click **Load unpacked** on a new copy elsewhere: that adds a second ShieldBlock with a different ID.
+2. In `chrome://extensions`, click the circular **Reload** arrow on the ShieldBlock card.
+3. Refresh any open webpages. Pages that were already open keep running the old version until you refresh them.
+
+If the extension ID changed, because you moved the folder or loaded a new copy, update `OLLAMA_ORIGINS` with the new ID and restart Ollama.
 
 ## Troubleshooting setup
 
@@ -130,7 +191,8 @@ Keep the updated files in the installed folder, click the extension's **Reload**
 | Chrome cannot find the manifest | Extract the ZIP and select the folder directly containing `manifest.json`. |
 | Popup works but nothing happens on a page | Refresh the page; enable protection; check Chrome's extension site-access permission. |
 | AI says it cannot reach Ollama | Start Ollama on this computer and check `http://127.0.0.1:11434`. |
-| AI reports an origin error / HTTP 403 | Use the installed extension ID in `OLLAMA_ORIGINS`, then fully restart the Ollama server/app. |
+| AI reports an origin error / HTTP 403 | Use the installed extension ID in `OLLAMA_ORIGINS`, then fully restart Ollama and [check the connection](#check-the-connection). On macOS, quit the menu-bar app itself (stopping only `ollama serve` is not enough, because the app restarts it). After a Mac restart, run `launchctl setenv` again. If you moved the extension folder, its ID changed: use the new one. |
+| Two ShieldBlock cards in `chrome://extensions` | You loaded a second copy from another folder. Remove the one you no longer use, and keep `OLLAMA_ORIGINS` set to the remaining card's ID. |
 | AI reports a missing model / HTTP 404 | Run `ollama pull gemma3:4b`; confirm with `ollama list`. |
 | `ollama` command not found | Finish installing Ollama and open a new terminal. |
 | `address already in use` when starting Ollama | A server may already be running. Restart/configure that instance instead of launching another. |
@@ -163,7 +225,7 @@ npm run package
 
 Packaging additionally requires Python 3 and creates `dist/ai-safe-web-surfing-v1.0.0.zip` for the current manifest version. Send that ZIP to another user; they must extract it and load the folder using step 2. Ollama and the model are not bundled. Packaging includes a fixed list of runtime files and does not include the walkthrough-site folder.
 
-Additional checks: `npm run test:manifest`, `npm run test:rules`, `npm run test:cosmetic`, `npm run test:contracts`, and `npm run lint`. Browser AI checks are available through `npm run test:ai-browser` and require their own browser/Ollama setup; inspect the script before running them.
+Additional checks: `npm run test:manifest`, `npm run test:rules`, `npm run test:cosmetic`, `npm run test:contracts`, and `npm run lint`. `npm run test:cookies-browser` loads the extension in a headless browser and checks cookie auto-decline against `cookie-preferences-demo.html`; run `npx playwright install chromium` once before using it. Browser AI checks are available through `npm run test:ai-browser` and require their own browser/Ollama setup; inspect the script before running them.
 
 ## Features and limits
 
