@@ -44,7 +44,6 @@
         <a class="btn primary" href="#demo">Watch the demo</a>
         <a class="btn" href="https://github.com/ucla-cs188-fall26/ai-safe-web-surfing">Code on GitHub</a>
       </div>
-      <!-- TODO: team member names -->
       <p class="team"><b>The Accessibles</b> · Amaia Schmitigal · Arya Kunisetty · Anagh Pandya</p>
     </div>
     <figure class="hero-shot">
@@ -176,23 +175,18 @@
     <p class="num">04</p>
     <h2>Parallel prototypes</h2>
     <p class="intro">We built several directions in parallel and tested them before committing to one.</p>
-    <!-- TODO: one column per prototype. Move class="chosen" to the one you picked. -->
-    <div class="protos">
+    <p class="intro">We prototyped on paper first. A research page, an ad, the ShieldBlock popup, a cookie banner and a scrolling reminder were separate cutouts, so we could move them around and flip switches by hand with loose ✓ and ✗ pieces.</p>
+    <div class="protos two">
       <article class="proto">
-        <div class="slot-img"><span>Prototype A image</span></div>
-        <h3>A · TODO name</h3>
-        <p class="slot-text">TODO: One or two sentences on the concept, what worked, and what didn't.</p>
+        <img src="assets/prototypes/paper-old.jpg" alt="First paper prototype: a page titled Research with an Advertisement cutout, a ShieldBlock popup with the switches DOM Cleaner, Track analysis, Cookies? and block ads, a Scrolling Reminder note, and a Cookies banner with Accept All and Manage Preferences buttons">
+        <h3>A · First paper prototype</h3>
+        <p>The popup listed engine switches: <i>DOM Cleaner</i>, <i>Track analysis</i>, <i>Cookies?</i> and <i>block ads</i>. It covered every feature, but the names described how the blocker works rather than what the user gets, and nothing on the page explained the content itself.</p>
       </article>
       <article class="proto chosen">
         <span class="chosen-badge">Chosen</span>
-        <div class="slot-img"><span>Prototype B image</span></div>
-        <h3>B · TODO name</h3>
-        <p class="slot-text">TODO: One or two sentences on the concept, what worked, and what didn't.</p>
-      </article>
-      <article class="proto">
-        <div class="slot-img"><span>Prototype C image</span></div>
-        <h3>C · TODO name</h3>
-        <p class="slot-text">TODO: One or two sentences on the concept, what worked, and what didn't.</p>
+        <img src="assets/prototypes/paper-new.jpg" alt="Revised paper prototype: the same Research page and Advertisement cutout, a ShieldBlock popup showing Protected with switches Decline cookies, Show AI Label and Block Ads, a new AI Label card for a selected element on the page, a Cookies banner, and a Scrolling Reminder note">
+        <h3>B · Revised paper prototype</h3>
+        <p>The popup shows a clear <i>Protected</i> state and three plain-language switches: <i>Decline cookies</i>, <i>Show AI Label</i> and <i>Block Ads</i>. A new <i>AI Label</i> card sits next to a selected element on the page, so the explanation appears where the user is looking.</p>
       </article>
     </div>
     <h3 class="sub">How the design evolved</h3>
@@ -204,8 +198,8 @@
         <figure><span class="pill before">Before</span><img src="assets/prototypes/toggles-old.jpg" alt="Earlier popup with a per-site toggle and technical switches labeled Cosmetic DOM Clean and Telemetry & Trackers"></figure>
         <figure><span class="pill after">After</span><img src="assets/prototypes/toggles-new.jpg" alt="Final popup with switches for Auto-Decline Cookies and Show AI Labels"></figure>
       </div>
-      <p>The early popup offered engine-level switches like <i>Cosmetic DOM Clean</i> and <i>Telemetry &amp; Trackers</i>, which describe how the blocker works. The final popup keeps only switches tied to what a user wants: <b>Auto-Decline Cookies</b> and <b>Show AI Labels</b>. The technical engines moved to settings.</p>
-      <div class="slot"><b>TODO:</b> Why you changed it, e.g. what testers said about the old toggles.</div>
+      <p>The early popup offered engine-level switches like <i>Cosmetic DOM Clean</i> and <i>Telemetry &amp; Trackers</i>, which describe how the blocker works. The final popup keeps only switches tied to what a user wants: <b>Auto-Decline Cookies</b> and <b>Show AI Labels</b>. Hiding ad boxes and blocking trackers no longer have switches: they always run while protection is on. The per-site pause switch is gone too.</p>
+      <p>Why: in our interviews, people talked about what they wanted to get done, like getting past a cookie banner or avoiding ads, not about how a blocker works. The paper prototypes had already moved this way, as <i>DOM Cleaner</i> and <i>Track analysis</i> gave way to <i>Decline cookies</i> and <i>Show AI Label</i>. Fewer switches also addresses the concern in Goal 4 that too many toggles overwhelm first-time users.</p>
     </div>
 
     <div class="evo">
@@ -215,7 +209,7 @@
         <figure><span class="pill after">After</span><img src="assets/prototypes/settings-new.jpg" alt="Final settings page with Show AI Labels and Automatic Local AI Analysis switches"></figure>
       </div>
       <p>The earlier settings had only blocking engines and an Allowlist tab. The final version adds <b>Show AI Labels</b> and <b>Automatic Local AI Analysis</b>, with plain notes on what the AI reads, that form values are excluded, and that its suggestions need review.</p>
-      <div class="slot"><b>TODO:</b> Why you changed it.</div>
+      <p>Why: adding AI meant people needed control over it, and our research showed that some people, like Fiona, avoid AI on principle. So the AI has two separate switches, one for showing labels and one for running analysis, each explaining what it does. We also removed the Allowlist tab and the <i>Cosmetic DOM Cleaner</i> switch, so settings only hold choices a user would actually want to make.</p>
     </div>
 
     <div class="evo">
@@ -225,12 +219,13 @@
         <figure><span class="pill after">After</span><img src="assets/prototypes/ai-after.jpg" alt="Reddit r/ucla page with a post selected and a Local AI bubble analyzing it, showing the captured text, a masked image preview and the note Suggestions, not verified facts"></figure>
       </div>
       <p>At first, ShieldBlock could only block things. It couldn't tell you anything about the content you were reading. The final version adds <b>Select for AI analysis</b>: click any post or element and a bubble analyzes it with the local model. The bubble shows exactly what was captured, masks form fields, and says the results are "suggestions, not verified facts."</p>
-      <div class="slot"><b>TODO:</b> Why you added it, e.g. a research insight or test finding.</div>
+      <p>Why: blocking alone didn't help with what participants struggled with once the ads were gone: deciding whether to trust what was left. Fiona trusted a "top rated" label with no evidence behind it, Layah couldn't tell whether "100% off" was real, and Alden found game ads misleading. <i>Select for AI analysis</i> lets people ask about the exact thing they're unsure of, and the answer appears right next to it.</p>
     </div>
 
     <div class="why">
       <h3>What we chose and why</h3>
-      <div class="slot"><b>TODO:</b> Which prototype you chose, what you kept from the others, and why. Link it to feedback, e.g. "Participants ignored the popup-only version; they wanted the warning <i>where they were looking</i>. So the final system labels elements in place."</div>
+      <p>We built the final system from the revised paper prototype (B). From the first version we kept the overall structure: ShieldBlock works around the page the user is busy with, blocking the ad, handling the cookie banner and reminding them to take a break, while the popup stays a small control center.</p>
+      <p>Two changes from the revision carried into the build. First, switches are named for what the user wants, such as declining cookies or showing AI labels, not for the blocker's internals. Second, AI explanations sit next to the element in question instead of inside the popup. Our participants' doubts came up while they were looking at one specific offer or claim, like Layah's "100% off" or Fiona's "top rated", so that's where the help needs to be.</p>
     </div>
   </div>
 </section>
@@ -264,7 +259,7 @@
 
     <article class="goal">
       <div class="goal-head"><h3>4. Keep the user in charge</h3><span class="status met">Met</span></div>
-      <p>ShieldBlock suggests and never blocks a decision. Every engine can be turned on or off, labels can be hidden, and users choose what to analyze. This came straight from interviews: people browse differently.</p>
+      <p>ShieldBlock suggests and never blocks a decision. Protection, cookie auto-decline and AI analysis can each be turned on or off, labels can be hidden, and users choose what to analyze. This came straight from interviews: people browse differently.</p>
       <p class="short"><b>Where it falls short:</b> The number of toggles can overwhelm first-time users.</p>
     </article>
 
@@ -328,13 +323,9 @@
     <h2>Demo video</h2>
     <p class="intro">Our core scenario, in about two minutes: deciding whether to sign up for an unfamiliar service, and whether to trust and share an article.</p>
     <div class="video">
-      <!-- TODO: paste the YouTube/Vimeo embed, e.g.
-      <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="ShieldBlock demo" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-      or a file in the repo:
-      <video src="assets/demo.mp4" controls poster="assets/img/popup.png"></video> -->
-      <iframe src="https://drive.google.com/file/d/15rQ3VrstifBDq2PzaJQxd66cH3rq5OY8/preview" title="ShieldBlock demo video" allow="autoplay; fullscreen" allowfullscreen></iframe>
+      <iframe src="https://drive.google.com/file/d/1JQonZfoIrGpiNSv6QEoLFyVtNpnCrh7o/preview" title="ShieldBlock demo video" allow="autoplay; fullscreen" allowfullscreen></iframe>
     </div>
-    <p class="video-link"><a class="btn light" href="https://drive.google.com/file/d/15rQ3VrstifBDq2PzaJQxd66cH3rq5OY8/view" target="_blank" rel="noopener">Open the demo in Google Drive ↗</a></p>
+    <p class="video-link"><a class="btn light" href="https://drive.google.com/file/d/1JQonZfoIrGpiNSv6QEoLFyVtNpnCrh7o/view" target="_blank" rel="noopener">Open the demo in Google Drive ↗</a></p>
   </div>
 </section>
 

@@ -76,6 +76,7 @@ figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
 
 /* prototypes */
 .protos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.protos.two { grid-template-columns: repeat(2, 1fr); }
 .proto { position: relative; background: var(--paper); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px; }
 .proto img { border-radius: 10px; }
 .proto h3 { margin-top: 16px; font-size: 20px; }
@@ -157,7 +158,7 @@ figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
 .pill { position: absolute; top: 10px; left: 10px; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .05em; padding: 4px 10px; border-radius: 999px; }
 .pill.before { background: #fff; color: var(--muted); border: 1px solid var(--line); }
 .pill.after { background: var(--green); color: #fff; }
-@media (max-width: 860px) { .pair { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .pair, .protos.two { grid-template-columns: 1fr; } }
 .pair.narrow { max-width: 640px; }
 .insights { padding-left: 20px; max-width: 52em; }
 .insights li { margin-bottom: 12px; }
