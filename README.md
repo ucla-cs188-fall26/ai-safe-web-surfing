@@ -1,238 +1,182 @@
-# 🛡️ ShieldBlock (AI-Safe Web Surfing) - Manifest V3 Browser Protection
+# ShieldBlock — AI-Safe Web Surfing
 
-ShieldBlock is a high-performance, lightweight, and privacy-first browser extension engineered for **Chromium Manifest V3 (MV3)**. It combines Chromium's native `declarativeNetRequest` engine with real-time cosmetic DOM filtering, automated cookie consent rejection, client-side security assessment, mindful browsing (anti-doomscrolling) reminders, and video ad acceleration.
-
-Name: ShieldBlock
-
-Logo:
+ShieldBlock is a desktop Chromium browser extension that blocks known ad/tracker requests, hides common ad containers, and provides local website safety checks. Optional AI features use Ollama on your computer to review page content and selected elements.
 
 ![ShieldBlock Logo](icons/logo.svg)
 
----
+## Start here
 
-## 🎯 What This Extension Is Made To Do (The Scenarios)
+You can run ad blocking and basic safety checks **without Ollama, Node.js, or an API key**. To use AI page labels and selection analysis, also complete step 3.
 
-The extension is designed around 7 core scenarios that protect your privacy, security, and browsing focus:
+| You want to… | What you need |
+| --- | --- |
+| Run the browser extension | Desktop Google Chrome (recommended for these instructions) and the extension folder |
+| Use local AI analysis | Ollama running on the same computer, with `gemma3:4b` downloaded |
+| Open the bundled test page over HTTP | Python 3, or another local static web server |
+| Develop or run automated tests | Node.js 18+ and npm |
 
-### Scenario 1: Network-Level Ad & Tracker Elimination (Declarative Engine)
-* **Objective:** Prevent ad networks, tracking scripts, beacons, and telemetry from downloading before any HTTP payload reaches your browser.
-* **How it works:** Leverages 90+ declarative network rules (`rules.json` and `rules-trackers.json`) via Chrome's `declarativeNetRequest` API. It automatically blocks requests to major advertising networks and trackers including Google AdSense, DoubleClick, Criteo, Taboola, Outbrain, Amazon AdSystem, PubMatic, PopAds, and AppNexus without intercepting or slowing down page traffic.
+### 1. Download the extension
 
-### Scenario 2: Cosmetic DOM Ad Cleansing & Zero-CLS Layout Protection
-* **Objective:** Remove blank ad wrappers, collapsed boxes, sponsored content widgets, and sticky banner placeholders so pages render cleanly with zero Cumulative Layout Shift (CLS).
-* **How it works:** Injects instant CSS styling (`content.css`) at `document_start` to collapse known ad selectors before the browser paints the screen. A lightweight, debounced `MutationObserver` in `content.js` monitors dynamic DOM changes to instantly remove dynamically injected ads.
-
-### Scenario 3: Automated Cookie Consent Banner Decline & Opt-Out
-* **Objective:** Free you from repetitive cookie consent popups across the web while preserving privacy by automatically rejecting non-essential tracking cookies.
-* **How it works:** Automatically identifies consent banners. It clicks "Reject All" / "Decline" buttons automatically. 
-
-### Scenario 4: Local Website Safety Scoring & Real-Time Security Warnings
-* **Objective:** Detect connection vulnerabilities and credential risks on web pages without sending any browsing history or URLs to external servers.
-* **How it works:** A 100% client-side security heuristics engine (`website-score.js`) scores pages starting at 100. It applies deductions for insecure HTTP connections (-25), password fields transmitted over HTTP (-40), insecure form submission targets (-30), and mixed HTTP content on HTTPS pages (-15). If a page scores below 70, a prominent, accessible on-page safety banner (`safety-warning.js`) warns you of specific risks before you interact with the page.
-
-### Scenario 5: Mindful Browsing & Anti-Doomscrolling Reminders
-* **Objective:** Prevent endless, unconscious scrolling on social media feeds, news portals, and infinite-scroll websites.
-* **How it works:** Monitors active foreground tab engagement (excluding background or inactive windows). When sustained scrolling reaches a configurable threshold (e.g., 20 minutes of active browsing, or 1 minute in test mode) with significant scroll distance and events, an interactive break reminder appears. You can choose **"Dismiss"** (activates a cooldown timer) or **"Remind me later"** (snoozes for 15 minutes).
-
-### Scenario 6: HTML5 Video Ad Acceleration & Auto-Skipper
-* **Objective:** Minimize video ad interruptions on streaming media platforms (such as YouTube).
-* **How it works:** Continuously monitors HTML5 media players. When an ad skip button appears, it triggers a programmatic click immediately. For non-skippable ad segments, it mutes audio and accelerates playback rate up to 16x to pass through the ad instantly.
-
-### Scenario 7: Interactive Glassmorphic Popup & Settings Dashboard
-* **Objective:** Provide full transparency, live statistics, and granular user controls.
-* **How it works:**
-  * **Popup Interface (`popup/`):** Features a master on/off power switch, one-click per-site allowlisting toggle, real-time page & all-time blocked counters, live local safety score display, and fast feature toggles.
-  * **Settings Dashboard (`options/`):** Offers detailed metrics, protection engine toggles, custom domain allowlist manager, custom user filter rule editor, configurable doomscrolling thresholds, and JSON settings backup/export/import.
-
----
-
-## 📥 Step-by-Step Installation Instructions
-
-ShieldBlock is compatible with any Chromium-based desktop browser (**Google Chrome**, **Brave**, **Microsoft Edge**, **Opera**, or **Vivaldi**).
-
-### Step 1: Open the Extensions Page
-Open your browser and navigate to the extension management URL:
-* **Google Chrome:** `chrome://extensions`
-* **Brave Browser:** `brave://extensions`
-* **Microsoft Edge:** `edge://extensions`
-* **Opera:** `opera://extensions`
-
-### Step 2: Enable Developer Mode
-In the top-right corner of the Extensions page, toggle the **Developer mode** switch to **ON**.
-
-### Step 3: Load the Unpacked Extension
-1. Click the **"Load unpacked"** button in the top-left menu.
-2. In the file picker dialog, navigate to and select the project root folder (the folder containing `manifest.json`):
-   ```
-   ai-safe-web-surfing-1
-   ```
-3. Click **Select** / **Open**.
-
-### Step 4: Verify Installation
-* ShieldBlock will now appear in your list of installed extensions with the **"PRO • MV3"** badge.
-* Click the puzzle icon (Extensions menu) in your browser toolbar and **pin** ShieldBlock to your toolbar for easy access.
-
-### Step 5: Enable Local File Access (Recommended for Testing)
-To allow ShieldBlock to protect and test local HTML files (like the included test suite):
-1. In `chrome://extensions`, locate the **ShieldBlock** card.
-2. Click **Details**.
-3. Scroll down and toggle **ON** the switch labeled **"Allow access to file URLs"**.
-
----
-
-## 🚀 How to Run and Verify Each Scenario
-
-ShieldBlock includes an interactive test suite (`test-ad-page.html`) and direct workflows to verify every scenario.
-
-### A. Running the Test Sandbox Suite (`test-ad-page.html`)
-
-You can run the interactive test suite using either of the following methods:
-
-* **Method 1 (Direct File):** Open `test-ad-page.html` directly in your browser:
-  ```
-  file:///path/to/ai-safe-web-surfing-1/test-ad-page.html
-  ```
-  *(Ensure "Allow access to file URLs" is enabled as described in Step 5 above).*
-* **Method 2 (Local Web Server):** Serve the folder using Python or Node:
-  ```bash
-  # Using Python 3:
-  python3 -m http.server 8000
-  # Then open: http://localhost:8000/test-ad-page.html
-
-  # Or using npx:
-  npx serve .
-  ```
-
-#### Verifying Test Cases on the Test Page:
-1. **Cosmetic Ad Hiding (Scenario 1):**
-   * Inspect the **"Test 1: Cosmetic DOM Ad Element Hiding"** card.
-   * Notice that the red leaderboard banner, sponsored widget, and Google AdSense container are completely hidden and collapsed (0px height).
-2. **Network Request Blocking (Scenario 2):**
-   * In **"Test 2: Declarative Network Request Blocking"**, click the green button labeled **"Simulate Ad Network Fetch"**.
-   * The log box will confirm that network calls to DoubleClick, Google Syndication, and AppNexus were intercepted and blocked by the DNR engine.
-3. **Dynamic Ad Injection (Scenario 3):**
-   * In **"Test 3: Dynamic Ad Injection & MutationObserver"**, click **"Inject Dynamic Ad Banner"**.
-   * ShieldBlock's dynamic observer detects the injected node and collapses it immediately.
-4. **Cookie Consent Auto-Decline (Scenario 4):**
-   * In **"Test 4: Cookie Banner Auto-Decline"**, click **"Simulate Cookie Banner Popup"**.
-   * Watch ShieldBlock detect the banner, simulate a click on **"Reject All"**, and display: `✅ SUCCESS: "Reject All" button was automatically clicked by ShieldBlock!`.
-
----
-
-### B. Running Live Web Scenarios
-
-#### Running Scenario 1: Cookie Auto-Decline on Live Sites
-1. Ensure **"Auto-Decline Cookies"** is enabled in the popup or settings dashboard.
-2. Visit websites with GDPR/CCPA consent banners.
-3. The extension detects the consent framework, selects the decline/reject option, dismisses the overlay, and restores normal page interaction.
-
-#### Running Scenario 2: Local Safety Score & Insecure Page Warning
-1. Click the ShieldBlock icon in your toolbar on any open webpage.
-2. The popup displays the **Local safety score** (e.g., `100/100` on secure HTTPS sites with no detected risks).
-3. To test the security warning banner:
-   * Visit an unencrypted HTTP page containing a login form or input field.
-   * Observe the warning card injected into the top-right corner of the page showing the reduced score and specific risk warnings.
-   * Click **"Dismiss"** to dismiss the notification for the current page session.
-
-#### Running Scenario 3: Mindful Browsing & Doomscrolling Reminder
-1. Open the ShieldBlock popup and click the gear icon to open **Extension Settings** (or right-click the extension icon and select **Options**).
-2. Under **Protection Engines**, locate **"Reminder Threshold"** and select **"1 minute (temporary test)"**.
-3. Open a content-heavy or social media website (e.g., news or Reddit) and actively scroll for 60 seconds.
-4. An unobtrusive reminder will slide into view at the bottom right:
-   > *"You’ve been scrolling for a while. Would you like to take a short break?"*
-5. Test clicking **"Remind me later"** (15-minute snooze) or **"Dismiss"** (cooldown period).
-
-#### Running Scenario 4: Video Ad Acceleration
-1. Navigate to YouTube or any HTML5 video player.
-2. Play any video where pre-roll or mid-roll ads are served.
-3. ShieldBlock will automatically click the "Skip Ad" button the instant it becomes available, or accelerate through unskippable segments at 16x speed with sound muted.
-
-#### Running Scenario 5: Allowlisting and Settings Management
-1. **Per-Site Allowlist:**
-   * Open the popup on any domain and toggle **"Current Website"** allowlist switch.
-   * Notice that filtering is paused for that domain without disabling global protection.
-
----
-
-## 🧪 Automated Test Suite & Development
-
-ShieldBlock includes a comprehensive suite of unit, integration, and contract tests powered by the Node.js native test runner.
-
-### Running Tests Locally
-
-Ensure [Node.js](https://nodejs.org/) (v18+) is installed:
+Download this repository using GitHub's **Code → Download ZIP**, then extract the ZIP. Alternatively, clone it:
 
 ```bash
-# Run all 40 automated tests across all test suites
+git clone https://github.com/ucla-cs188-fall26/ai-safe-web-surfing.git
+cd ai-safe-web-surfing
+```
+
+If a teammate sent you a packaged extension ZIP, extract that instead. Locate the extracted folder that directly contains `manifest.json`. Keep this folder on your computer; Chrome loads the extension from it. You do not need to run `npm install` or build anything to install the extension.
+
+### 2. Load it in Chrome
+
+1. Open desktop Chrome and enter `chrome://extensions` in the address bar.
+2. Turn on **Developer mode** in the upper-right corner.
+3. Click **Load unpacked** and select the folder containing `manifest.json`, not the ZIP or its parent folder.
+4. Confirm **ShieldBlock - Ad & Tracker Blocker** appears and is enabled. If Chrome shows an error, resolve it before continuing.
+5. Open the puzzle-piece menu in the toolbar and pin ShieldBlock.
+6. Open or refresh a normal website. Click the ShieldBlock icon and make sure protection is on and the current site is not allowlisted.
+
+**Expected result:** the popup opens and shows protection controls and page information. This confirms installation; it does not by itself prove that an ad request was blocked. Continue to step 4 to check blocking.
+
+The extension also targets other Chromium browsers, but the instructions here use Chrome. Firefox and mobile browsers are not covered.
+
+### 3. Set up local AI (optional)
+
+Skip this step if you only need ad blocking and basic safety checks. AI analysis will be unavailable until Ollama is ready.
+
+#### Install Ollama and download the model
+
+1. Install [Ollama](https://ollama.com/download) for your operating system and start it.
+2. Open Terminal (macOS/Linux) or PowerShell (Windows) and run:
+
+```bash
+ollama pull gemma3:4b
+ollama list
+```
+
+The download can take time and needs several GB of disk space. Confirm `gemma3:4b` appears in the list. Model speed depends on your hardware.
+
+#### Allow your extension to connect
+
+In `chrome://extensions`, copy the **ID** shown on the ShieldBlock card. Replace `YOUR_EXTENSION_ID` below with that ID. Each teammate must use the ID from their own installation.
+
+**macOS — Ollama app:**
+
+```bash
+launchctl setenv OLLAMA_ORIGINS "chrome-extension://YOUR_EXTENSION_ID"
+```
+
+Fully quit Ollama from its menu-bar icon, then reopen the app. Closing its window alone may leave the server running.
+
+**Windows — Ollama app:**
+
+1. Quit Ollama from the system tray.
+2. Search Windows for **Edit environment variables for your account**.
+3. Add or edit the user variable `OLLAMA_ORIGINS` with value `chrome-extension://YOUR_EXTENSION_ID`.
+4. Start Ollama again. Open a new PowerShell window if you need to run CLI commands.
+
+**Linux — manually started server:**
+
+If no Ollama server is already running, start one in a terminal and leave that terminal open:
+
+```bash
+OLLAMA_ORIGINS="chrome-extension://YOUR_EXTENSION_ID" ollama serve
+```
+
+If Ollama runs as a system service, configure `OLLAMA_ORIGINS` in the service environment and restart that service instead. See the [official Ollama environment and origins guide](https://docs.ollama.com/faq). Do not start a second server on the same port.
+
+#### Verify AI analysis
+
+1. Visit `http://127.0.0.1:11434` in your browser. It should respond that Ollama is running. This checks the server, not the extension's origin permission.
+2. In ShieldBlock settings, enable **Automatic Local AI Analysis**. Enable **Show AI Labels** in the popup or settings to display results.
+3. Open or refresh a normal HTTP(S) page with visible text. Keep protection enabled and the site off the allowlist.
+4. Wait for analysis; a cold model may take longer. Findings appear progressively, and not every page produces a finding.
+5. For a direct check, click **Select for AI analysis** at the lower left, then click a text element. The click selects it rather than activating it. Wait for the analysis bubble to finish. Press Escape to dismiss it.
+
+**Expected result:** the selected element receives a completed analysis, rather than a connection, origin, or missing-model error. Manual selection works even when automatic analysis is disabled.
+
+The extension currently connects to `http://127.0.0.1:11434` and uses `gemma3:4b`. It has no remote-server setting. Another person's running Ollama instance is not automatically available on your computer. No cloud API key is needed.
+
+### 4. Verify ad blocking
+
+Ollama is not needed for this check. From the extracted project folder, run:
+
+```bash
+python3 -m http.server 8000
+```
+
+On Windows, use `py -m http.server 8000` if `python3` is unavailable. Leave the terminal open, then visit:
+
+```text
+http://localhost:8000/test-ad-page.html
+```
+
+1. Ensure ShieldBlock protection is on and localhost is not allowlisted. Temporarily disable other ad blockers for this comparison.
+2. Check that the cosmetic ad examples are hidden. Click **Inject Dynamic Ad Banner** and check that the injected banner is hidden too.
+3. Open Chrome DevTools → **Network**, then click **Simulate Ad Network Fetch**. Matching ad-domain requests should fail with `ERR_BLOCKED_BY_CLIENT` / `(blocked:other)` or an equivalent blocked indication.
+4. Turn ShieldBlock off and refresh. Compare the visible ad examples and request results, then turn protection back on and refresh again.
+
+The test page treats failed fetches as blocking, but network/DNS failures can also fail a fetch. Its success message alone is not proof: use the Network panel and on/off comparison. Configuration tests also do not prove live browser blocking. Coverage is limited to the bundled rules and selectors; some ads can remain visible.
+
+Use Ctrl+C in the terminal to stop the test server when finished. Opening the test page as a `file://` URL is another option for non-AI checks, but requires **Allow access to file URLs** in the extension's Chrome Details page. AI features require ordinary HTTP(S) pages.
+
+### 5. After updating the extension
+
+Keep the updated files in the installed folder, click the extension's **Reload** button in `chrome://extensions`, then refresh the webpages you want to analyze. Reloading the extension alone does not refresh existing page scripts. If the extension ID changes, update `OLLAMA_ORIGINS` and restart Ollama too.
+
+## Troubleshooting setup
+
+| Problem | What to check |
+| --- | --- |
+| Chrome cannot find the manifest | Extract the ZIP and select the folder directly containing `manifest.json`. |
+| Popup works but nothing happens on a page | Refresh the page; enable protection; remove the site from the allowlist; check Chrome's extension site-access permission. |
+| AI says it cannot reach Ollama | Start Ollama on this computer and check `http://127.0.0.1:11434`. |
+| AI reports an origin error / HTTP 403 | Use the installed extension ID in `OLLAMA_ORIGINS`, then fully restart the Ollama server/app. |
+| AI reports a missing model / HTTP 404 | Run `ollama pull gemma3:4b`; confirm with `ollama list`. |
+| `ollama` command not found | Finish installing Ollama and open a new terminal. |
+| `address already in use` when starting Ollama | A server may already be running. Restart/configure that instance instead of launching another. |
+| AI times out | Wait for the model to become ready, reduce other heavy workloads, then use **Retry analysis**. |
+| No AI labels appear | Enable automatic analysis and label visibility; try manual selection to distinguish no findings from a setup problem. |
+| AI does not work on a PDF, browser settings, or a local file | Use a top-level HTTP(S) webpage. Browser internal pages, PDFs, and iframe contents are excluded. |
+| An ad is still visible | Check protection and allowlist state, refresh, and compare with other blockers disabled. The rules do not cover every ad. |
+
+## Walkthrough pages
+
+These controlled examples are available to anyone with the links:
+
+- [Northstar Guard: unfamiliar service](https://shieldblock-walkthrough-lab.anaghpandya.chatgpt.site/service.html)
+- [The Daily Signal: information evaluation](https://shieldblock-walkthrough-lab.anaghpandya.chatgpt.site/article.html)
+- [Facilitator guide](https://shieldblock-walkthrough-lab.anaghpandya.chatgpt.site/facilitator.html)
+
+The scenarios are fictional research material. The article's sources and numerical claims are invented; explain this in the post-task debrief. These pages contain no ads, so use `test-ad-page.html` to demonstrate ad blocking. Their HTTPS connection does not establish that their offers or claims are trustworthy.
+
+For a Zoom walkthrough, the facilitator can run the configured browser and Ollama on their computer, share the browser, and give the participant remote control when available. The participant then needs no extension or Ollama installation. Teammates using their own browsers need to complete the setup above for AI features.
+
+## Development
+
+Node.js 18+ and npm are required for the commands below. Installing dependencies is for development tooling, not extension installation.
+
+```bash
+npm ci
 npm test
-
-# Run individual test modules
-npm run test:manifest     # Validates Manifest V3 specification, icons, and permissions
-npm run test:rules        # Validates Declarative Net Request (DNR) syntax & rule uniqueness
-npm run test:cosmetic     # Validates cosmetic selectors and stylesheet integrity
-npm run test:contracts    # Validates message passing contracts between scripts and worker
-
-# Run code linter
-npm run lint
-
-# Package extension into a distributable zip archive
 npm run package
 ```
 
-### GitHub Actions CI/CD (`.github/workflows/`)
-* **`ci.yml`**: Matrix testing across Node.js 18.x, 20.x, and 22.x; validates schemas, runs all 40 unit and contract tests, and produces build artifacts.
-* **`release.yml`**: Automatically generates release zip packages on tagged git releases.
-* **`codeql.yml`**: Runs GitHub CodeQL security analysis against all extension JavaScript files.
+Packaging additionally requires Python 3 and creates `dist/ai-safe-web-surfing-v1.0.0.zip` for the current manifest version. Send that ZIP to another user; they must extract it and load the folder using step 2. Ollama and the model are not bundled. Packaging includes a fixed list of runtime files and does not include the walkthrough-site folder.
 
----
+Additional checks: `npm run test:manifest`, `npm run test:rules`, `npm run test:cosmetic`, `npm run test:contracts`, and `npm run lint`. Browser AI checks are available through `npm run test:ai-browser` and require their own browser/Ollama setup; inspect the script before running them.
 
-## 📁 Repository Structure
+## Features and limits
 
-```
-ai-safe-web-surfing-1/
-├── manifest.json              # Extension Manifest V3 configuration & permissions
-├── background.js              # Service worker: DNR rules, badge counters, allowlist & state
-├── rules.json                 # Static Declarative Net Request rules for ad networks
-├── rules-trackers.json        # Static rules targeting telemetry & tracking domains
-├── content.css                # Document-start cosmetic element hiding stylesheet
-├── content.js                 # Dynamic DOM MutationObserver, cookie dismisser, video skipper
-├── safety-warning.js          # In-page security warning component for low-scoring sites
-├── website-score.js           # Client-side heuristic safety assessment engine
-├── test-ad-page.html          # Interactive sandbox to test network, DOM, and cookie blocking
-├── popup/
-│   ├── popup.html             # Glassmorphic dark mode popup interface
-│   ├── popup.css              # Popup styling, animations, and responsive layout
-│   └── popup.js               # State synchronization, real-time counters, allowlist toggles
-├── options/
-│   ├── options.html           # In-depth settings dashboard & telemetry overview
-│   ├── options.css            # Settings dashboard dark theme styling
-│   └── options.js             # Allowlist editor, custom rules manager, settings backup
-├── tests/                     # 40 automated unit, contract, and integration tests
-│   ├── cookies.test.js
-│   ├── cosmetic.test.js
-│   ├── doomscrolling-active-time.test.js
-│   ├── doomscrolling.test.js
-│   ├── manifest.test.js
-│   ├── message-contract.test.js
-│   ├── rules.test.js
-│   ├── safety-warning.test.js
-│   └── website-score.test.js
-└── scripts/
-    ├── lint.js                # Extension linter
-    └── package-extension.py   # Distribution packager
-```
+- Network blocking uses Chrome's declarative rules engine; cosmetic filtering hides recognized ad elements. Ollama is not involved.
+- Cookie handling attempts to reject nonessential consent where recognized; behavior varies by site.
+- The local safety score checks connection and form risks. It does not verify business legitimacy or factual claims.
+- Mindful browsing reminders track active scrolling; settings include a temporary one-minute test threshold.
+- Video handling attempts to skip or accelerate recognized ad segments; success varies by site.
+- The popup and settings provide protection controls, a site allowlist, counters, custom filters, and settings import/export.
 
----
+## AI behavior and privacy details
 
-## 🔒 Privacy & Permissions
-
-ShieldBlock is engineered with a strict privacy-first architecture:
-* **No External Data Collection:** Zero browsing data, URLs, or personal information are sent to external servers or remote endpoints.
-* **Local Processing:** Safety scores, cosmetic filtering, cookie dismissal, and scrolling timers run entirely within your local browser context.
-* **Declarative Performance:** Network filtering is executed by the Chromium browser engine itself via `declarativeNetRequest`, guaranteeing near-zero CPU and memory overhead.
-
-
-## Local language pattern detection
+### Local language pattern detection
 
 Enabled by default; toggle **Language Pattern Detection** under **Protection Engines** in settings. Reload the extension and open or refresh a page. A collapsed, dismissible panel lists up to five suspicious headlines or article/main links with explanations. It respects the master switch and site allowlist, and updates as page text changes.
 
@@ -245,15 +189,12 @@ Try a headline such as “You won't believe what happens next”, “SHOCKING NE
 
 Reload the unpacked extension at `chrome://extensions`, then refresh a normal HTTP(S) page. Local AI analysis starts after page content appears and checks nearby visible content as you scroll (30 automatic batches, extendable from the page panel). **Show AI Labels** in the popup or Protection Engines settings only controls visibility; hiding and showing labels reuses the page's cached results. **Automatic Local AI Analysis** in settings controls background inference. Paused protection and allowlisted sites are excluded. Findings are suggestions, not verified deception.
 
-Install/pull `gemma3:4b` with Ollama and keep Ollama running. Browser extensions must be allowed by Ollama. Copy this extension's ID from `chrome://extensions`; on macOS, run `launchctl setenv OLLAMA_ORIGINS "chrome-extension://YOUR_EXTENSION_ID"`, then fully quit and restart the Ollama app. This allows only your extension's origin. See https://docs.ollama.com/faq for other platforms. No cloud model or API key is used.
+Complete step 3 above before using AI analysis. Keep Ollama running while using these features.
 
 Automatic analysis sends bounded visible text, checkbox state, and computed styles to `http://127.0.0.1:11434` from its service worker. It excludes input values and editable fields, uses no screenshots, checks quoted evidence against the captured elements, and keeps results in page memory. Navigation resets results; text/checkbox changes invalidate stale labels. AI findings appear progressively, not instantaneously. If a cold model or busy server times out, use **Retry analysis** in the page panel. Only top-level HTTP(S) pages are supported; browser internal pages, PDFs, and iframe contents are excluded. Visual patterns rely on captured styles rather than image analysis in automatic scanning; the separate capture/report scripts still support screenshots.
 
 
 The live page panel now shows checked versus eligible loaded passages. Long text is split into overlapping passages of at most 500 characters; later DOM elements are no longer excluded by an initial 1,500-element cutoff. Unchanged passages are cached individually across scrolling and rebatching. **Analyze more of this page** adds 30 requests and includes offscreen content already loaded in the DOM; it does not scroll the page or force lazy-loaded content to appear. **Broader review** reruns analysis for more subtle evidence-backed cues and labels its suggestions as possible cues. Exact quotes and element validation still apply. Broader review can produce more false positives and requires human review; it does not guarantee more findings.
-
-
-The AI panel now reports checked versus unchecked loaded passages. **Analyze more of this page** extends the batch allowance and scans offscreen content already present in the DOM; it does not navigate or fetch additional pages. **Broader review** requests subtler evidence-backed cues and marks its findings uncertain. Changing review mode starts a fresh analysis. Long text is split into overlapping passages, and unchanged passages are cached independently of scrolling and batch membership. There is no first-1,500-element cutoff. More coverage does not guarantee additional valid findings.
 
 
 Live inference uses streaming Ollama responses and smaller batches. A 25-second response-start limit protects the Chrome service worker, a 45-second inactivity limit detects stalled streams, and a three-minute limit bounds each batch. The worker stays active only during inference. Timeout messages distinguish startup delays, stalled generation, total runtime, and intentional cancellation. Reload the extension and refresh the webpage after updating this code.
